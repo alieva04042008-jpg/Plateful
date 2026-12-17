@@ -141,6 +141,23 @@ input:not([type="checkbox"], [type="range"], #amount) {
 #ai-forget[hidden] {
   display: none;
 }
+#ai-status:empty,
+#ai-key-note:empty {
+  display: none;
+}
+.plan-preferences,
+.connection-settings {
+  margin: 16px 0;
+  font-size: 14px;
+}
+.plan-preferences > summary,
+.connection-settings > summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+.connection-settings > div {
+  margin-top: 16px;
+}
 #ai-notes,
 #plan-notes {
   width: 100%;

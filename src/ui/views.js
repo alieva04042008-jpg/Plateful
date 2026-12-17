@@ -22,7 +22,6 @@ export const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   )
 const paths = {
-  ai: "m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3M20 2v4m-2-2h4",
   swap: "M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4",
   export: "M12 16V3m-5 5 5-5 5 5M4 13v6q0 2 2 2h12q2 0 2-2v-6",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
@@ -55,7 +54,7 @@ export function targetLabel(plan) {
 }
 export function setup(p, i, editing) {
   const content = [
-    `<h1>What's your weekly grocery budget?</h1><p class="lead">Choose what you want to spend on one person’s dinners. AI plans groceries between €3 below your selection and the selected amount.</p>
+    `<h1>What's your weekly grocery budget?</h1><p class="lead">A week of dinners, planned around your budget.</p>
  <div class="controls"><button class="circle" aria-label="Decrease budget" data-act="minus">−</button><label class="amount">€<input type="number" id="amount" aria-label="Weekly budget in euros" min="${budgetMin / 100}" max="${budgetMax / 100}" value="${p.budget / 100}"><span>/week</span></label><button class="circle" aria-label="Increase budget" data-act="plus">+</button></div>
  <input id="range" type="range" min="${budgetMin / 100}" max="${budgetMax / 100}" value="${p.budget / 100}" aria-label="Weekly budget"><div class="between ends"><span>${money(budgetMin)}</span><span>${money(budgetMax)}</span></div>
  <div class="summary"><span>1 person</span><i></i><span>7 days</span><i></i><span>1 shopping list</span></div>
@@ -71,8 +70,8 @@ export function setup(p, i, editing) {
   ]
   return `<section class="setup ${i > 1 ? "later" : ""}"><div class="hero"><strong>Plan the week.<br>Shop once.</strong></div><div class="form"><div class="steps">${[1, 2, 3].map((n) => `<span class="${n <= i ? "on" : ""}"></span>`).join("")}<b>Step ${i} of 3</b></div>${content[i - 1]}
  <div id="setup-error" role="alert"></div>
- <div class="actions">${i > 1 ? '<button class="link" data-act="back">← Back</button>' : ""}<button class="primary" data-act="next">${i === 3 ? (editing ? "Update my week with AI" : "Generate my week with AI") : "Continue →"}</button></div>
- ${i === 3 ? `<p class="fine">AI plans all your cooking nights to match ${targetLabel(p)} in groceries, with prices checked before saving.</p><details class="catalogue-option"><summary>Plan without AI</summary><p class="small">Catalogue plans may cost less than the spending target.</p><button class="outline" data-act="catalogue">${editing ? "Apply choices to catalogue meals" : "Generate from saved recipes"}</button>${editing ? '<button class="outline regenerate" data-act="regenerate">Generate fresh catalogue plan</button>' : ""}</details>` : ""}
+ <div class="actions">${i > 1 ? '<button class="link" data-act="back">← Back</button>' : ""}<button class="primary" data-act="next">${i === 3 ? (editing ? "Update my plan" : "Create my plan") : "Continue →"}</button></div>
+ ${i === 3 ? `<details class="catalogue-option"><summary>Browse recipes instead</summary><button class="outline" data-act="catalogue">${editing ? "Keep my selected meals" : "Plan from recipes"}</button>${editing ? '<button class="outline regenerate" data-act="regenerate">Start with different recipes</button>' : ""}</details>` : ""}
  ${editing ? '<button class="link" data-act="cancel">Cancel changes</button>' : ""}</div></section>`
 }
 export function pick(k, p) {
@@ -164,9 +163,9 @@ function summary(p, total, editing) {
  <div class="between target-cost"><span>Target groceries</span><b>${targetLabel(p)}</b></div>
  <div class="bar"><div style="width:${Math.min(100, (total * 100) / p.budget)}%"></div></div>
  <div class="between good ${left < 0 || below ? "bad" : ""}"><span>${left < 0 ? "Over budget" : below ? "Below target" : "Remaining budget"}</span><b>${money(below ? target.min - total : Math.abs(left))}</b></div>
- </div><small>Estimated Barcelona prices, rounded to whole packs. Restaurant costs excluded. Your plan saves in this browser.</small>
+ </div><small>Estimates use sample Barcelona prices. Dining out is not included.</small>
  <div class="prefs">${diets[p.diet]}${p.avoid.length ? " · Avoiding " + p.avoid.map(esc).join(", ") : ""}<button class="link" data-act="edit">Edit plan</button></div>
- <button class="outline ai-trigger" data-act="ai">${icon("ai")} Regenerate AI week</button>
+ <button class="outline ai-trigger" data-act="ai">${icon("calendar")} New weekly plan</button>
  </aside>`
 }
 
@@ -175,17 +174,19 @@ export function aiDialog(p, automatic = false) {
     ["Week of", p.start], ["Weekly budget", weekly(p.budget)], ["Target groceries", targetLabel(p)], ["Diet", diets[p.diet]],
     ["Allergies", p.avoid.join(", ") || "None"],
     ["Already at home", p.home.map(id => products[id]?.name || id).join(", ") || "None"],
-    ...(automatic && p.notes ? [["Food wishes", p.notes]] : []),
+    ...(automatic && p.notes ? [["Notes", p.notes]] : []),
   ]
-  return `<p>AI plans your whole week to match ${targetLabel(p)} in actual grocery packs. It uses all your selections and revises the menu if the calculated cost misses that range.</p>
+  const dinners = p.schedule.filter(day => ["cook", "quick"].includes(day)).length
+  return `<p>${dinners} dinner${dinners === 1 ? "" : "s"}. Grocery target: <strong>${targetLabel(p)}</strong>.</p>
+ <details class="plan-preferences"><summary>Your choices</summary>
  <dl class="ai-selections">${selected.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
- <ul class="ai-schedule">${days.map((day, index) => `<li><b>${day}</b><span>${modes[p.schedule[index]]}${p.schedule[index] === "quick" ? " · ≤20 min" : ""}</span></li>`).join("")}</ul>
- ${automatic ? "" : `<label for="ai-notes"><b>Anything else for the whole week?</b></label><textarea id="ai-notes" maxlength="500" rows="3" placeholder="Your food wishes">${esc(p.notes || "")}</textarea>`}
- <div id="ai-key-field" hidden><label for="ai-key"><b>Gemini API key</b></label><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key"><div class="between"><label class="tick small"><input id="ai-remember" type="checkbox" checked>Remember on this device</label><button class="link" id="ai-forget" type="button" hidden>Forget key</button></div><p class="small" id="ai-key-note">The key is remembered in this browser when you generate. Use Forget key to remove it, or untick Remember to use it only for this page.</p><p class="small">Get a key in <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. It is sent securely to Gemini through this website.</p></div>
- <p class="small">Your food preferences, budget and ingredient prices are sent to Gemini. Prices are catalogue estimates, rounded to whole packs.</p>
- <p id="ai-status" role="status">Checking the AI connection…</p>
+ <ul class="ai-schedule">${days.map((day, index) => `<li><b>${day}</b><span>${modes[p.schedule[index]]}${p.schedule[index] === "quick" ? " · ≤20 min" : ""}</span></li>`).join("")}</ul></details>
+ ${automatic ? "" : `<label for="ai-notes"><b>Anything else for your week?</b></label><textarea id="ai-notes" maxlength="500" rows="3" placeholder="Your preferences">${esc(p.notes || "")}</textarea>`}
+ <details id="ai-connection" class="connection-settings" hidden><summary>Connection settings</summary>
+ <div id="ai-key-field"><label for="ai-key"><b>Access key</b></label><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Enter your access key"><div class="between"><label class="tick small"><input id="ai-remember" type="checkbox" checked>Remember on this device</label><button class="link" id="ai-forget" type="button" hidden>Forget key</button></div><p class="small" id="ai-key-note"></p><a class="small" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Get an access key</a></div></details>
+ <p id="ai-status" role="status">Getting ready…</p>
  <p id="ai-error" class="bad" role="alert"></p>
- <div class="actions"><button class="outline" data-act="close">Cancel</button><button class="primary" id="ai-submit" data-act="ai-generate" disabled>Generate entire week</button></div>`
+ <div class="actions"><button class="outline" data-act="close">Cancel</button><button class="primary" id="ai-submit" data-act="ai-generate" disabled>Create plan</button></div>`
 }
 export function view(p, list, e, compact, undo, msg) {
   const { total, items, pantry, removed } = shop(p),

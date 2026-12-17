@@ -10,7 +10,7 @@ export const forgetKey = () => keys.clear()
 
 export async function status() {
   const result = await fetch("/api/ai/status", { signal: AbortSignal.timeout(10000) })
-  if (!result.ok) throw Error("Couldn’t check the AI connection.")
+  if (!result.ok) throw Error("Couldn’t connect right now. Please try again.")
   return result.json()
 }
 export async function generate(plan, signal) {
@@ -24,6 +24,6 @@ export async function generate(plan, signal) {
     signal: AbortSignal.any([signal, AbortSignal.timeout(180000)]),
   })
   const data = await result.json()
-  if (!result.ok) throw Error(data.error || "Couldn’t generate AI recipes. Try again.")
+  if (!result.ok) throw Error(data.error || "Couldn’t create your plan. Please try again.")
   return data
 }

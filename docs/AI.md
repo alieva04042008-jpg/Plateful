@@ -4,11 +4,11 @@ The main generation action asks Gemini to invent every cooking-night recipe toge
 
 ## Connect Gemini
 
-Get an API key from [Google AI Studio](https://aistudio.google.com/api-keys). When the planner asks for a key, paste it into the password field and select **Generate entire week**. **Remember on this device** is checked by default. It saves the key in this browser for later visits, separately from the meal plan. **Forget key** removes the saved key without deleting your dinners or shopping progress. Untick Remember for a key used only while the page is open. The key is sent only to this site's AI endpoint, then to Gemini; it is excluded from meal plans, exports and API responses.
+Get an API key from [Google AI Studio](https://aistudio.google.com/api-keys). Open **Connection settings** when the planner asks for an access key, paste your Gemini API key into the password field and select **Create plan**. Saved keys keep these settings collapsed on later visits. **Remember on this device** is checked by default. It saves the key in this browser for later visits, separately from the meal plan. **Forget key** removes the saved key without deleting your dinners or shopping progress. Untick Remember for a key used only while the page is open. The key is sent only to this site's AI endpoint, then to Gemini; it is excluded from meal plans, exports and API responses.
 
 Optionally configure a server key to skip the form: set `GEMINI_API_KEY` in Vercel and redeploy. Locally, copy [.env.ai.example](../.env.ai.example) to `.env.ai` and fill it in. The default model is `gemini-3.5-flash-lite`; `GEMINI_MODEL` can override it. No provider key is bundled or committed.
 
-Provider free-tier quotas still apply. The app reports quota/configuration errors and does not switch to a paid provider or silently replace AI output with catalogue meals. Use **Plan without AI** to choose catalogue planning explicitly.
+Provider free-tier quotas still apply. The app reports quota/configuration errors and does not switch to a paid provider or silently replace AI output with catalogue meals. Use **Browse recipes instead** to choose catalogue planning explicitly.
 
 ## Price validation
 

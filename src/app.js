@@ -19,6 +19,7 @@ import {
   spendingRange,
 } from "./domain/planner.js"
 import * as ui from "./ui/views.js"
+import { planningError } from "./ui/messages.js"
 import { exportMenu, sendExport } from "./features/exports.js"
 
 const $ = (id) => document.getElementById(id)
@@ -65,12 +66,12 @@ modal.addEventListener("click", event => {
   $("ai-remember").checked = true
   $("ai-forget").hidden = removed
   $("ai-submit").disabled = !!aiState?.needsKey
-  if (removed) $("ai-status").textContent = "Saved key removed. Paste a key when you want to generate another week."
-  $("ai-key-note").textContent = removed ? "Saved key removed from this browser." : "This browser couldn’t remove the saved key. Check its storage permissions and try again."
+  if (removed) $("ai-status").textContent = aiState?.needsKey ? "Add an access key to create your next plan." : ""
+  $("ai-key-note").textContent = removed ? "Key removed." : "Couldn’t remove the saved key. Please try again."
   $("ai-key").focus()
 })
 async function openAI(automatic = false) {
-  if (saving()) return popup("Wait for your plan to save", "<p>Wait for Saved before generating a new menu.</p>")
+  if (saving()) return popup("Saving your changes", "<p>Please try again in a moment.</p>")
   if (screen === "setup" && $("start") && (!$("start").checkValidity() || !$("start").value)) {
     $("setup-error").textContent = "Choose a Monday to start your week."
     return
@@ -80,10 +81,10 @@ async function openAI(automatic = false) {
   if (!source) return
   source.budget = Math.max(budgetMin, source.budget)
   const current = aiState = { source: copy(source), revision, planId, controller: null }
-  popup("Generate your whole week with AI", ui.aiDialog(source, automatic))
+  popup("Your weekly plan", ui.aiDialog(source, automatic))
   try {
     if (!source.schedule.some(status => ["cook", "quick"].includes(status))) {
-      $("ai-status").textContent = "No cooking nights selected. Creating your week without a model request."
+      $("ai-status").textContent = "Saving your week…"
       $("ai-submit").disabled = false
       if (automatic) return generateAI()
       return
@@ -91,29 +92,31 @@ async function openAI(automatic = false) {
     const connection = await ai.status()
     if (aiState !== current || !modal.open) return
     current.needsKey = !connection.configured
-    $("ai-key-field").hidden = connection.configured
+    current.keyEditable = current.needsKey || !!ai.getKey()
+    $("ai-connection").hidden = !current.keyEditable
+    $("ai-connection").open = current.needsKey && !ai.getKey()
     $("ai-key").value = ai.getKey()
     $("ai-remember").checked = ai.shouldRememberKey()
     $("ai-forget").hidden = !ai.getKey()
-    $("ai-status").textContent = connection.configured
-      ? "AI will generate every cooking night together using the selections below and one weekly budget."
-      : ai.getKey() ? "Your Gemini key is ready. Generate the whole week using your selections below."
-        : "Paste your Gemini API key below. Remember on this device saves it for your next visit."
+    $("ai-status").textContent = connection.configured || ai.getKey() ? "" : "Add your access key to get started."
     $("ai-submit").disabled = !connection.configured && !ai.getKey()
     if (automatic && (connection.configured || ai.getKey())) return generateAI()
   } catch (error) {
-    if (aiState === current) $("ai-status").textContent = error.message
+    if (aiState === current) $("ai-status").textContent = planningError(error)
   }
 }
 async function generateAI() {
   const current = aiState
   if (!current || current.controller) return
-  if (current.needsKey) {
+  if (current.keyEditable) {
     const saved = ai.setKey($("ai-key").value, $("ai-remember").checked)
     $("ai-forget").hidden = !ai.getKey()
-    if (!saved) $("ai-key-note").textContent = "This browser couldn’t update the saved key. You can still generate this week."
+    if (!saved) $("ai-key-note").textContent = "Couldn’t remember this key. You can still create your plan."
   }
-  if (current.needsKey && !ai.getKey()) return $("ai-key").focus()
+  if (current.needsKey && !ai.getKey()) {
+    $("ai-connection").open = true
+    return $("ai-key").focus()
+  }
   current.controller = new AbortController()
   current.source.notes = $("ai-notes")?.value ?? current.source.notes ?? ""
   if ($("ai-notes")) $("ai-notes").disabled = true
@@ -123,8 +126,7 @@ async function generateAI() {
   $("ai-submit").disabled = true
   $("ai-submit").textContent = "Planning your week…"
   $("ai-error").textContent = ""
-  const target = spendingRange(current.source)
-  $("ai-status").textContent = `AI is planning all your cooking nights to match €${(target.min / 100).toFixed(2)}–€${(target.max / 100).toFixed(2)} in groceries. Replanning if needed…`
+  $("ai-status").textContent = "Finding meals that fit your week…"
   try {
     const result = await ai.generate(current.source, current.controller.signal)
     if (aiState !== current || !modal.open) return
@@ -139,23 +141,23 @@ async function generateAI() {
     if (!valid(next) || shop(next).total !== result.total)
       throw Error("Ingredient prices or preferences changed. Try generating again.")
     if (result.total > range.max || result.total < range.min)
-      throw Error(`The generated menu must cost €${(range.min / 100).toFixed(2)}–€${(range.max / 100).toFixed(2)}. Please generate a new week.`)
+      throw Error(`Your groceries need to cost €${(range.min / 100).toFixed(2)}–€${(range.max / 100).toFixed(2)}. Please try again.`)
     aiState = null
     draft = null
     history.replaceState(null, "", "#week")
     change(next, current.source.schedule.some(status => ["cook", "quick"].includes(status))
-      ? "Your whole week was generated with AI · grocery prices checked"
-      : "Week updated · no cooking nights selected", false, false)
+      ? "Your weekly plan is ready."
+      : "Your week is saved.", false, false)
     window.scrollTo(0, 0)
   } catch (error) {
     if (aiState !== current || !modal.open) return
-    $("ai-error").textContent = ["AbortError", "TimeoutError"].includes(error.name) ? "AI took too long. Try again." : error.message
+    $("ai-error").textContent = planningError(error)
     $("ai-status").textContent = "Your existing plan has not changed."
   } finally {
     if (aiState === current && modal.open) {
       current.controller = null
       $("ai-submit").disabled = false
-      $("ai-submit").textContent = "Generate entire week"
+      $("ai-submit").textContent = "Create plan"
       if ($("ai-notes")) $("ai-notes").disabled = false
       $("ai-key").disabled = false
       $("ai-remember").disabled = false
@@ -215,7 +217,7 @@ async function flush() {
   } catch (err) {
     failed = err
     if (/Stale plan|Prices changed|conflicts with preferences/.test(err.message))
-      issue("The saved plan or catalogue changed. Loading it will discard unsaved changes.", "reload")
+      issue("Your saved plan or recipe prices have changed. Reload to continue.", "reload")
     else issue("Changes haven’t saved. Keep this tab open, check browser storage and retry.")
   } finally {
     writing = false
@@ -350,7 +352,7 @@ async function removePlan() {
   }
 }
 function adopt(saved) {
-  if (saved && !valid(saved)) throw Error("Saved plan conflicts with the recipe catalogue")
+  if (saved && !valid(saved)) throw Error("Some saved recipes no longer match your preferences. Please check your plan.")
   plan = saved ? reconcile(saved) : null
   previous = null
   editor = null

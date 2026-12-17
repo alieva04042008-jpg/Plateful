@@ -13,11 +13,13 @@ page.setDefaultTimeout(10000)
 const click = action => page.locator(`[data-act="${action}"]`).first().click()
 const schedule = ["cook", "quick", "out", "cook", "open", "quick", "cook"]
 const notes = "More vegetables and no repeating dinners."
+const cleanCopy = async () => assert.doesNotMatch(await page.locator("body").innerText(), /\b(?:AI|Gemini|API|catalogue|model|server)\b/i)
 const apiKey = "test-gemini-key-for-browser-123"
 let attempts = 0, captured, total
 try {
   await page.goto(url)
   await page.waitForSelector("#amount")
+  await cleanCopy()
   assert.equal(await page.inputValue("#amount"), "35")
   assert.equal(await page.locator("#amount").getAttribute("min"), "35")
   assert.equal(await page.locator("#range").getAttribute("min"), "35")
@@ -51,17 +53,20 @@ try {
   await page.fill("#start", "2027-01-04")
   for (let day = 0; day < 7; day++) await page.selectOption(`[data-schedule="${day}"]`, schedule[day])
   await page.fill("#plan-notes", notes)
-  assert.match(await page.locator('[data-act="next"]').innerText(), /with AI/)
+  assert.equal(await page.locator('[data-act="next"]').innerText(), "Create my plan")
+  await cleanCopy()
   for (const width of [320, 390, 1366]) {
     await page.setViewportSize({ width, height: 844 })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Setup overflow at " + width)
   }
   await page.route("**/api/ai/status", route => route.fulfill({ json: { configured: false, provider: "Gemini" } }))
   await click("next")
-  await page.waitForFunction(() => document.querySelector("#ai-status").textContent.includes("Paste your Gemini API key"))
+  await page.waitForFunction(() => document.querySelector("#ai-status").textContent.includes("Add your access key"))
   assert.ok(await page.locator("#ai-submit").isDisabled())
   assert.ok(await page.locator("#ai-forget").isHidden())
+  await cleanCopy()
   assert.equal(await page.locator(".meal").count(), 0, "The main action must not silently generate catalogue meals")
+  await page.locator(".plan-preferences").evaluate(el => el.open = true)
   assert.match(await page.locator(".ai-selections").innerText(), /2027-01-04/)
   assert.match(await page.locator(".ai-selections").innerText(), /Vegan/)
   assert.match(await page.locator(".ai-selections").innerText(), /Peanuts/)
@@ -74,6 +79,7 @@ try {
   await page.route("**/api/ai/status", route => route.fulfill({ json: { configured: false, provider: "Gemini" } }))
   // Model output is controlled; recipes and the plan use real browser storage.
   await page.route("**/api/ai/generate", async route => {
+    await cleanCopy()
     captured = route.request().postDataJSON()
     assert.equal(captured.budget, 3500)
     assert.equal(captured.start, "2027-01-04")
@@ -95,7 +101,7 @@ try {
     ]
     const active = [0, 1, 3, 5, 6]
     const dishes = active.map((day, index) => ({
-      day, name: "AI weekly dinner " + day, minutes: schedule[day] === "quick" ? 15 : 25,
+      day, name: "Weekly dinner " + day, minutes: schedule[day] === "quick" ? 15 : 25,
       instructions: ["Prepare the listed ingredients with water.", "Cook until ready and serve the dinner."],
       ingredients: Object.entries(portions[index]).map(([id, quantity]) => ({ id, quantity })),
     }))
@@ -110,6 +116,7 @@ try {
   await page.waitForSelector("#ai-error:not(:empty)")
   assert.equal(attempts, 1)
   assert.match(await page.locator("#ai-error").innerText(), /below your spending target/)
+  await cleanCopy()
   assert.ok(await page.locator("dialog[open]").isVisible())
   for (const width of [320, 390, 1366]) {
     await page.setViewportSize({ width, height: 844 })
@@ -120,7 +127,8 @@ try {
   assert.equal(await page.locator("dialog[open]").count(), 0)
   assert.equal(attempts, 2)
   assert.equal(await page.locator(".meal").count(), 7)
-  for (const day of [0, 1, 3, 5, 6]) assert.match(await page.locator(".meal").nth(day).innerText(), new RegExp("AI weekly dinner " + day))
+  await cleanCopy()
+  for (const day of [0, 1, 3, 5, 6]) assert.match(await page.locator(".meal").nth(day).innerText(), new RegExp("Weekly dinner " + day))
   assert.match(await page.locator(".meal").nth(2).innerText(), /Eating out/)
   assert.match(await page.locator(".meal").nth(4).innerText(), /Unplanned/)
   assert.match(await page.locator("aside").innerText(), /€35\/week/)
@@ -131,7 +139,7 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem("plateful.gemini-key.v1")), apiKey)
   await page.reload()
   await page.waitForSelector(".meal")
-  for (const day of [0, 1, 3, 5, 6]) assert.match(await page.locator(".meal").nth(day).innerText(), new RegExp("AI weekly dinner " + day))
+  for (const day of [0, 1, 3, 5, 6]) assert.match(await page.locator(".meal").nth(day).innerText(), new RegExp("Weekly dinner " + day))
   await click("edit")
   await click("next")
   assert.equal(await page.inputValue("#diet"), "2")
@@ -141,7 +149,9 @@ try {
   for (let day = 0; day < 7; day++) assert.equal(await page.inputValue(`[data-schedule="${day}"]`), schedule[day])
   await click("cancel")
   await click("ai")
-  await page.waitForSelector("#ai-key-field:not([hidden])")
+  await page.waitForFunction(() => !document.querySelector("#ai-submit").disabled)
+  assert.equal(await page.locator("#ai-connection").evaluate(el => el.open), false)
+  await cleanCopy()
   assert.ok(await page.locator("#ai-submit").isEnabled())
   assert.equal(await page.inputValue("#ai-key"), apiKey)
   assert.equal(await page.locator("#ai-key").getAttribute("type"), "password")
@@ -152,16 +162,20 @@ try {
   await page.waitForFunction(() => document.querySelector("#sync").textContent === "Saved" && !document.querySelector("dialog[open]"))
   assert.equal(attempts, 3, "A remembered key must generate again after reload without another paste")
   await click("ai")
-  await page.waitForSelector("#ai-key-field:not([hidden])")
+  await page.waitForFunction(() => !document.querySelector("#ai-submit").disabled)
+  assert.equal(await page.locator("#ai-connection").evaluate(el => el.open), false)
+  await cleanCopy()
   const mirror = await page.context().newPage()
   await mirror.route("**/api/ai/status", route => route.fulfill({ json: { configured: false, provider: "Gemini" } }))
   await mirror.goto(url)
   await mirror.waitForSelector(".meal")
   await mirror.locator('[data-act="ai"]').click()
-  await mirror.waitForSelector("#ai-key-field:not([hidden])")
+  await mirror.waitForFunction(() => !document.querySelector("#ai-submit").disabled)
+  assert.equal(await mirror.locator("#ai-connection").evaluate(el => el.open), false)
   assert.equal(await mirror.inputValue("#ai-key"), apiKey, "A new tab must reuse the remembered key")
   await mirror.close()
   const savedPlan = await page.evaluate(() => localStorage.getItem("plateful.browser.v1"))
+  await page.locator("#ai-connection > summary").click()
   await page.locator("#ai-forget").click()
   assert.equal(await page.inputValue("#ai-key"), "")
   assert.ok(await page.locator("#ai-submit").isDisabled())
