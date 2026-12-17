@@ -4,7 +4,7 @@ The main generation action asks Gemini to invent every cooking-night recipe toge
 
 ## Connect Gemini
 
-Get an API key from [Google AI Studio](https://aistudio.google.com/api-keys). When the planner asks for a key, paste it into the password field and select **Generate entire week**. The key stays in page memory until reload or closing the page. It is sent only to this site's AI endpoint, then to Gemini; it is excluded from saved plans and responses.
+Get an API key from [Google AI Studio](https://aistudio.google.com/api-keys). When the planner asks for a key, paste it into the password field and select **Generate entire week**. **Remember on this device** is checked by default. It saves the key in this browser for later visits, separately from the meal plan. **Forget key** removes the saved key without deleting your dinners or shopping progress. Untick Remember for a key used only while the page is open. The key is sent only to this site's AI endpoint, then to Gemini; it is excluded from meal plans, exports and API responses.
 
 Optionally configure a server key to skip the form: set `GEMINI_API_KEY` in Vercel and redeploy. Locally, copy [.env.ai.example](../.env.ai.example) to `.env.ai` and fill it in. The default model is `gemini-3.5-flash-lite`; `GEMINI_MODEL` can override it. No provider key is bundled or committed.
 

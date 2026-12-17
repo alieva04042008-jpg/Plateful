@@ -1,9 +1,12 @@
 import catalogue from "../data/catalogue.json" with { type: "json" }
 import { prepareAI, validateAI } from "../domain/ai.js"
+import { createKeyStore } from "./key-store.js"
 
-let apiKey = ""
-export const getKey = () => apiKey
-export const setKey = value => { apiKey = value.trim() }
+const keys = createKeyStore()
+export const getKey = () => keys.get()
+export const setKey = (value, remember = true) => keys.set(value, remember)
+export const shouldRememberKey = () => keys.shouldRemember()
+export const forgetKey = () => keys.clear()
 
 export async function status() {
   const result = await fetch("/api/ai/status", { signal: AbortSignal.timeout(10000) })
@@ -13,6 +16,7 @@ export async function status() {
 export async function generate(plan, signal) {
   if (!plan.schedule.some(day => ["cook", "quick"].includes(day)))
     return validateAI({ dinners: [] }, prepareAI(plan, catalogue.ingredients), { matchBudget: true })
+  const apiKey = getKey()
   const result = await fetch("/api/ai/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(apiKey ? { "X-Gemini-API-Key": apiKey } : {}) },

@@ -25,7 +25,7 @@ See [the Vercel guide](docs/VERCEL.md) for deployment details.
 
 Choose your budget, diet, allergies, ingredients at home, week dates and cooking nights. Add any food wishes, then click **Generate my week with AI**.
 
-If prompted, paste your Gemini API key into the planner. Get a key from [Google AI Studio](https://aistudio.google.com/api-keys). The key stays in memory while the page is open; it is not saved with your plan. It is sent to this website's server function, which calls Gemini. Reloading the page clears the key.
+If prompted, paste your Gemini API key into the planner. Get a key from [Google AI Studio](https://aistudio.google.com/api-keys). **Remember on this device** is enabled by default, so the same browser reuses your key after a reload or a later visit. Use **Forget key** to remove it, or untick Remember to use it only for the open page. The key is stored separately from your meal plan and exports. It is sent to this website's server function, which calls Gemini.
 
 For shared AI access without entering a key in the form, optionally set `GEMINI_API_KEY` in Vercel. For local use, copy [.env.ai.example](.env.ai.example) to `.env.ai` and add your key. Keys stay out of Git and the frontend bundle. See [AI setup](docs/AI.md) for details.
 

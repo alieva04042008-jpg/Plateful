@@ -58,6 +58,17 @@ modal.addEventListener("input", event => {
   if (event.target.id === "ai-key" && aiState?.needsKey && !aiState.controller)
     $("ai-submit").disabled = !event.target.value.trim()
 })
+modal.addEventListener("click", event => {
+  if (!event.target.closest("#ai-forget") || aiState?.controller) return
+  const removed = ai.forgetKey()
+  $("ai-key").value = ""
+  $("ai-remember").checked = true
+  $("ai-forget").hidden = removed
+  $("ai-submit").disabled = !!aiState?.needsKey
+  if (removed) $("ai-status").textContent = "Saved key removed. Paste a key when you want to generate another week."
+  $("ai-key-note").textContent = removed ? "Saved key removed from this browser." : "This browser couldn’t remove the saved key. Check its storage permissions and try again."
+  $("ai-key").focus()
+})
 async function openAI(automatic = false) {
   if (saving()) return popup("Wait for your plan to save", "<p>Wait for Saved before generating a new menu.</p>")
   if (screen === "setup" && $("start") && (!$("start").checkValidity() || !$("start").value)) {
@@ -82,9 +93,12 @@ async function openAI(automatic = false) {
     current.needsKey = !connection.configured
     $("ai-key-field").hidden = connection.configured
     $("ai-key").value = ai.getKey()
+    $("ai-remember").checked = ai.shouldRememberKey()
+    $("ai-forget").hidden = !ai.getKey()
     $("ai-status").textContent = connection.configured
       ? "AI will generate every cooking night together using the selections below and one weekly budget."
-      : "Paste your Gemini API key below to generate the whole week. Your key is used only for this open page."
+      : ai.getKey() ? "Your Gemini key is ready. Generate the whole week using your selections below."
+        : "Paste your Gemini API key below. Remember on this device saves it for your next visit."
     $("ai-submit").disabled = !connection.configured && !ai.getKey()
     if (automatic && (connection.configured || ai.getKey())) return generateAI()
   } catch (error) {
@@ -94,12 +108,18 @@ async function openAI(automatic = false) {
 async function generateAI() {
   const current = aiState
   if (!current || current.controller) return
-  if (current.needsKey) ai.setKey($("ai-key").value)
+  if (current.needsKey) {
+    const saved = ai.setKey($("ai-key").value, $("ai-remember").checked)
+    $("ai-forget").hidden = !ai.getKey()
+    if (!saved) $("ai-key-note").textContent = "This browser couldn’t update the saved key. You can still generate this week."
+  }
   if (current.needsKey && !ai.getKey()) return $("ai-key").focus()
   current.controller = new AbortController()
   current.source.notes = $("ai-notes")?.value ?? current.source.notes ?? ""
   if ($("ai-notes")) $("ai-notes").disabled = true
   $("ai-key").disabled = true
+  $("ai-remember").disabled = true
+  $("ai-forget").disabled = true
   $("ai-submit").disabled = true
   $("ai-submit").textContent = "Planning your week…"
   $("ai-error").textContent = ""
@@ -138,6 +158,8 @@ async function generateAI() {
       $("ai-submit").textContent = "Generate entire week"
       if ($("ai-notes")) $("ai-notes").disabled = false
       $("ai-key").disabled = false
+      $("ai-remember").disabled = false
+      $("ai-forget").disabled = false
     }
   }
 }

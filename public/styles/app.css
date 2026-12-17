@@ -138,6 +138,9 @@ input:not([type="checkbox"], [type="range"], #amount) {
   width: 20px;
   height: 20px;
 }
+#ai-forget[hidden] {
+  display: none;
+}
 #ai-notes,
 #plan-notes {
   width: 100%;
