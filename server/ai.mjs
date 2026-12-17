@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { parseEnv } from "node:util"
+import catalogue from "../src/data/catalogue.json" with { type: "json" }
 import { prepareAI, aiSchema, aiPrompt, validateAI, ensureTargetPossible, analyzeAIResult } from "../src/domain/ai.js"
 import { fitIngredientsToTarget } from "../src/domain/budget-fit.js"
 
@@ -13,15 +14,16 @@ export function aiStatus() {
   const config = settings()
   return { configured: !!config.GEMINI_API_KEY?.trim(), provider: "Gemini", model: config.GEMINI_MODEL || defaultModel }
 }
-export async function gemini(plan, fetcher = fetch, { feedback = null, signal } = {}) {
+export async function gemini(plan, fetcher = fetch, { feedback = null, signal, apiKey } = {}) {
   const config = settings()
-  if (!config.GEMINI_API_KEY?.trim())
-    throw Object.assign(Error("AI is not connected yet. Add a free Gemini API key to the server's .env.ai file."), { status: 503 })
+  const key = apiKey?.trim() || config.GEMINI_API_KEY?.trim()
+  if (!key)
+    throw Object.assign(Error("Paste your Gemini API key in the planner to generate your week."), { status: 503 })
   const model = config.GEMINI_MODEL || defaultModel
   if (!/^[a-zA-Z0-9._-]+$/.test(model)) throw Error("Invalid Gemini model configuration.")
   const result = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": config.GEMINI_API_KEY },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: "You create practical dinner recipes. Obey ingredient restrictions, dietary requirements and the whole-pack budget. Return only the requested JSON object." }] },
       contents: [{ role: "user", parts: [{ text: aiPrompt(plan, feedback) }] }],
@@ -58,7 +60,6 @@ async function body(req) {
   try { return JSON.parse(text) } catch { throw Object.assign(Error("Invalid request."), { status: 400 }) }
 }
 const limits = new Map()
-const generateMenu = (plan, feedback, signal) => gemini(plan, fetch, { feedback, signal })
 export async function fitAIWeek(plan, generate, { beforeAttempt = () => {}, signal } = {}) {
   if (!plan.active.length) return validateAI({ dinners: [] }, plan, { matchBudget: true })
   ensureTargetPossible(plan)
@@ -95,7 +96,7 @@ export async function fitAIWeek(plan, generate, { beforeAttempt = () => {}, sign
     }
   }
 }
-export async function handleAI(req, res, cfg, { generate = generateMenu, fetcher = fetch } = {}) {
+export async function handleAI(req, res, { generate, ingredients = catalogue.ingredients, fetcher = fetch } = {}) {
   const reply = (status, data) => {
     if (res.destroyed || res.writableEnded) return
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" })
@@ -109,13 +110,10 @@ export async function handleAI(req, res, cfg, { generate = generateMenu, fetcher
     if (req.method !== "POST") return reply(405, { error: "Use POST." })
     if (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)
       return reply(403, { error: "This request must come from Plateful." })
-    if (!req.headers.authorization?.startsWith("Bearer ")) return reply(401, { error: "Sign in to your planner first." })
-    const headers = { Authorization: req.headers.authorization, apikey: cfg.key }
-    const auth = cfg.url ? cfg.url + "/auth/v1" : "http://127.0.0.1:55321"
-    const rest = cfg.url ? cfg.url + "/rest/v1" : "http://127.0.0.1:55322"
-    const user = await fetcher(auth + "/user", { headers, signal: AbortSignal.timeout(10000) })
-    if (!user.ok) return reply(401, { error: "Your session expired. Reload the planner." })
-    owner = (await user.json()).id
+    const apiKey = req.headers["x-gemini-api-key"]?.trim()
+    if (apiKey && !/^[a-zA-Z0-9_-]{20,200}$/.test(apiKey))
+      return reply(400, { error: "Paste a valid Gemini API key." })
+    owner = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "local").split(",")[0].trim()
     const now = Date.now()
     for (const [id, entry] of limits) if (!entry.busy && entry.until < now) limits.delete(id)
     const limit = limits.get(owner) || { count: 0, busy: false, until: now + 600000 }
@@ -123,11 +121,8 @@ export async function handleAI(req, res, cfg, { generate = generateMenu, fetcher
     limit.busy = true
     limits.set(owner, limit)
     locked = true
-    const input = await body(req)
-    const catalogue = await fetcher(rest + "/ingredients?select=*&order=name", { headers, signal: AbortSignal.timeout(10000) })
-    if (!catalogue.ok) throw Object.assign(Error("Couldn’t load ingredient prices. Try again."), { status: 503 })
-    const plan = prepareAI(input, await catalogue.json())
-    const checked = await fitAIWeek(plan, generate, {
+    const plan = prepareAI(await body(req), ingredients)
+    const checked = await fitAIWeek(plan, generate || ((plan, feedback, signal) => gemini(plan, fetcher, { feedback, signal, apiKey })), {
       signal: controller.signal,
       beforeAttempt() {
         if (limit.count >= 5) throw Object.assign(Error("The AI generation limit has been reached. Please try again later."), { status: 429 })
@@ -135,18 +130,7 @@ export async function handleAI(req, res, cfg, { generate = generateMenu, fetcher
       },
     })
     controller.signal.throwIfAborted()
-    let assignments = []
-    if (checked.dinners.length) {
-      const saved = await fetcher(rest + "/rpc/create_ai_recipes", {
-        method: "POST", headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ dishes: checked.dinners }), signal: AbortSignal.timeout(10000),
-      })
-      if (!saved.ok) throw Object.assign(Error("Couldn’t save the AI recipes. Check the database migrations or try again."), { status: 503 })
-      assignments = await saved.json()
-    }
-    const week = Array(7).fill(null)
-    for (const assignment of assignments) week[assignment.day] = assignment.id
-    reply(200, { week, total: checked.total })
+    reply(200, checked)
   } catch (error) {
     reply(error.status || 422, { error: ["TimeoutError", "AbortError"].includes(error.name) ? "AI took too long. Try again." : error.message || "AI generation failed." })
   } finally {

@@ -4,11 +4,6 @@ import { existsSync, rmSync, watch } from "node:fs"
 import { resolve, relative, isAbsolute } from "node:path"
 import { options, copyPublic, root } from "./config.mjs"
 
-const hosted = existsSync(resolve(root, ".env.hosted"))
-if (process.argv.includes("--hosted") && !hosted)
-  throw Error("Hosted settings are missing. Configure .env.hosted using .env.hosted.example (see docs/SETUP.md).")
-if (!hosted && !existsSync(resolve(root, ".env")))
-  throw Error("Database configuration is missing. Run npm run dev for local setup, or configure .env.hosted first.")
 copyPublic()
 const builder = await context({ ...options, sourcemap: true })
 await builder.rebuild()

@@ -7,26 +7,19 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "local": "node local/start.mjs && npm start",
-    "dev": "node local/start.mjs && node scripts/dev.mjs",
-    "dev:hosted": "node scripts/dev.mjs --hosted",
-    "dev:native": "node local/native.mjs",
-    "stop": "docker compose down",
+    "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "start": "npm run build && node server/index.mjs",
     "test": "node --test tests/unit/*.test.mjs",
-    "test:integration": "node --test tests/integration/*.test.mjs",
     "test:browser": "node tests/e2e/browser.mjs",
     "test:browser:ai": "node tests/e2e/ai.mjs",
     "test:browser:deployment": "node tests/e2e/deployment.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.1",
     "esbuild": "^0.28.2",
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
-    "embedded-postgres": "16.16.0-beta.19",
     "playwright-core": "^1.66.0"
   }
 }

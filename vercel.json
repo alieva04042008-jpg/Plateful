@@ -9,7 +9,6 @@
     "api/index.js": { "maxDuration": 180 }
   },
   "rewrites": [
-    { "source": "/config.json", "destination": "/api/index?route=config" },
     { "source": "/api/ai/:action", "destination": "/api/index?route=ai/:action" }
   ],
   "headers": [
@@ -19,7 +18,7 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "same-origin" },
         { "key": "Cache-Control", "value": "no-store" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'" }
       ]
     }
   ]

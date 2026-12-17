@@ -1,10 +1,9 @@
 import { chromium } from "playwright-core"
 import assert from "node:assert/strict"
 import { prepareAI, validateAI } from "../../src/domain/ai.js"
+import catalogue from "../../src/data/catalogue.json" with { type: "json" }
 
 const url = process.env.TEST_URL || "http://127.0.0.1:3000"
-const cfg = await (await fetch(url + "/config.json")).json()
-assert.equal(cfg.url, null, "Use local Supabase for browser tests.")
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" })
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
 const errors = []
@@ -13,6 +12,7 @@ page.setDefaultTimeout(10000)
 const click = action => page.locator(`[data-act="${action}"]`).first().click()
 const schedule = ["cook", "quick", "out", "cook", "open", "quick", "cook"]
 const notes = "More vegetables and no repeating dinners."
+const apiKey = "test-gemini-key-for-browser-123"
 let attempts = 0, captured, total
 try {
   await page.goto(url)
@@ -57,7 +57,7 @@ try {
   }
   await page.route("**/api/ai/status", route => route.fulfill({ json: { configured: false, provider: "Gemini" } }))
   await click("next")
-  await page.waitForFunction(() => document.querySelector("#ai-status").textContent.includes("isn’t connected"))
+  await page.waitForFunction(() => document.querySelector("#ai-status").textContent.includes("Paste your Gemini API key"))
   assert.ok(await page.locator("#ai-submit").isDisabled())
   assert.equal(await page.locator(".meal").count(), 0, "The main action must not silently generate catalogue meals")
   assert.match(await page.locator(".ai-selections").innerText(), /2027-01-04/)
@@ -69,8 +69,8 @@ try {
   await click("close")
   assert.equal(await page.inputValue("#plan-notes"), notes)
   await page.unroute("**/api/ai/status")
-  await page.route("**/api/ai/status", route => route.fulfill({ json: { configured: true, provider: "Gemini" } }))
-  // Model output is controlled; private recipes and the saved week use real local RPCs.
+  await page.route("**/api/ai/status", route => route.fulfill({ json: { configured: false, provider: "Gemini" } }))
+  // Model output is controlled; recipes and the plan use real browser storage.
   await page.route("**/api/ai/generate", async route => {
     captured = route.request().postDataJSON()
     assert.equal(captured.budget, 3500)
@@ -82,7 +82,8 @@ try {
     assert.equal(captured.notes, notes)
     assert.ok(captured.week.every(id => id === null), "No catalogue plan should be generated first")
     if (++attempts === 1) return route.fulfill({ status: 422, json: { error: "The AI menu is below your spending target. Try again." } })
-    const headers = { Authorization: route.request().headers().authorization, apikey: cfg.key }
+    assert.equal(route.request().headers()["x-gemini-api-key"], apiKey)
+    assert.equal(route.request().headers().authorization, undefined)
     const portions = [
       { tofu: 250, spinach: 200, coconut: 200, rice: 80, nuts: 40, onion: 50, curry: 3, oil: 5, salt: 1, tomato: 100 },
       { lentils: 250, carrots: 150, nuts: 40, spinach: 100, tomato: 150, oil: 5, salt: 1 },
@@ -96,16 +97,14 @@ try {
       instructions: ["Prepare the listed ingredients with water.", "Cook until ready and serve the dinner."],
       ingredients: Object.entries(portions[index]).map(([id, quantity]) => ({ id, quantity })),
     }))
-    const foods = await (await page.request.get(url + "/rest/v1/ingredients?select=*", { headers })).json()
-    total = validateAI({ dinners: dishes }, prepareAI(captured, foods), { matchBudget: true }).total
-    const created = await page.request.post(url + "/rest/v1/rpc/create_ai_recipes", { headers, data: { dishes } })
-    assert.ok(created.ok(), await created.text())
-    const week = Array(7).fill(null)
-    for (const assignment of await created.json()) week[assignment.day] = assignment.id
-    await route.fulfill({ json: { week, total } })
+    total = validateAI({ dinners: dishes }, prepareAI(captured, catalogue.ingredients), { matchBudget: true }).total
+    await route.fulfill({ json: { dinners: dishes, total } })
   })
-  // The primary button starts AI generation automatically after all choices.
+  // Without a server key, the main action accepts a key directly in the planner.
   await click("next")
+  await page.waitForSelector("#ai-key-field:not([hidden])")
+  await page.fill("#ai-key", apiKey)
+  await click("ai-generate")
   await page.waitForSelector("#ai-error:not(:empty)")
   assert.equal(attempts, 1)
   assert.match(await page.locator("#ai-error").innerText(), /below your spending target/)
@@ -126,6 +125,7 @@ try {
   assert.match(await page.locator("aside").innerText(), /€32.00–€35.00/)
   assert.ok(total >= 3200 && total <= 3500)
   assert.equal(await page.locator(".total").innerText(), "€" + (total / 100).toFixed(2))
+  assert.ok(!(await page.evaluate(() => localStorage.getItem("plateful.browser.v1"))).includes(apiKey))
   await page.reload()
   await page.waitForSelector(".meal")
   for (const day of [0, 1, 3, 5, 6]) assert.match(await page.locator(".meal").nth(day).innerText(), new RegExp("AI weekly dinner " + day))
@@ -138,7 +138,9 @@ try {
   for (let day = 0; day < 7; day++) assert.equal(await page.inputValue(`[data-schedule="${day}"]`), schedule[day])
   await click("cancel")
   await click("ai")
-  await page.waitForFunction(() => !document.querySelector("#ai-submit").disabled)
+  await page.waitForSelector("#ai-key-field:not([hidden])")
+  assert.ok(await page.locator("#ai-submit").isDisabled())
+  assert.equal(await page.inputValue("#ai-key"), "")
   assert.equal(await page.inputValue("#ai-notes"), notes)
   assert.equal(attempts, 2, "Regeneration waits for confirmation and retains the saved choices")
   await click("close")

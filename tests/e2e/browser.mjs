@@ -4,8 +4,6 @@ import assert from "node:assert/strict"
 import { PDFDocument } from "pdf-lib"
 
 const url = process.env.TEST_URL || "http://127.0.0.1:3000"
-const cfg = await (await fetch(url + "/config.json")).json()
-assert.equal(cfg.url, null, "Use local Supabase for browser tests.")
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" })
 const context = await browser.newContext({
   viewport: { width: 1366, height: 850 },
@@ -213,24 +211,32 @@ try {
   assert.ok(await item("nuts").isVisible())
   await click("week")
   console.log("PASS phone and tablet sizes, inline mobile replacement, sticky CTA and Escape")
-  await p.route("**/rest/v1/rpc/save_week", (route) => route.abort("failed"))
+  await p.evaluate(() => {
+    window.originalStorageSet = Storage.prototype.setItem
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "plateful.browser.v1") throw new DOMException("Storage full", "QuotaExceededError")
+      return window.originalStorageSet.call(this, key, value)
+    }
+  })
   await mode(4, "out")
   await p.waitForSelector("#issues .notice")
   assert.match(await text("#sync"), /Unsaved/)
-  await p.unroute("**/rest/v1/rpc/save_week")
+  await p.evaluate(() => { Storage.prototype.setItem = window.originalStorageSet })
   await click("retry")
   await saved()
   await p.reload()
   await saved()
   assert.match(await p.locator(".meal").nth(4).innerText(), /Eating out/)
-  await p.route("**/rest/v1/recipes?*", (route) => route.abort("failed"))
+  const stored = await p.evaluate(() => localStorage.getItem("plateful.browser.v1"))
+  await p.evaluate(() => localStorage.setItem("plateful.browser.v1", "{broken"))
   await p.reload()
   await p.waitForSelector('[data-act="init"]')
-  await p.unroute("**/rest/v1/recipes?*")
+  assert.equal(await p.evaluate(() => localStorage.getItem("plateful.browser.v1")), "{broken")
+  await p.evaluate(value => localStorage.setItem("plateful.browser.v1", value), stored)
   await click("init")
   await saved()
-  console.log("PASS failed save and failed catalogue load with retry")
-  // A genuine second tab shares this Supabase anonymous session.
+  console.log("PASS browser storage failures, corrupt data protection and retry")
+  // A second tab shares the plan through this browser's storage.
   const mirror = await context.newPage()
   await mirror.goto(url)
   await mirror.waitForSelector(".meal")
@@ -240,7 +246,7 @@ try {
   await mirror.locator('[data-mode="0"]').evaluate((el) => el.value)
   await mirror.waitForFunction(() => document.querySelector('[data-mode="0"]').value === "open")
   await mirror.close()
-  console.log("PASS cross-tab database refresh")
+  console.log("PASS cross-tab browser storage refresh")
   await click("edit")
   await click("next")
   await p.selectOption("#diet", "2")

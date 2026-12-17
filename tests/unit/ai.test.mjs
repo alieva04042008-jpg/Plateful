@@ -74,43 +74,36 @@ test("an empty dinner week needs no model or new recipes", () => {
   assert.deepEqual(validateAI({ dinners: [] }, plan), { dinners: [], total: 0 })
 })
 
-async function endpoint({ generate, authorized = true, platformBody }) {
-  const calls = []
+async function endpoint({ generate, platformBody, headers = {} }) {
+  let calls = 0
   const request = Readable.from(platformBody === undefined ? [JSON.stringify(preferences({ budget: 3500 }))] : [])
   if (platformBody !== undefined) Object.defineProperty(request, "body", { get() {
     if (typeof platformBody === "function") return platformBody()
     return platformBody
   } })
   request.method = "POST"
-  request.headers = { authorization: "Bearer user-session", host: "localhost:3000", origin: "http://localhost:3000" }
+  request.headers = { host: "localhost:3000", origin: "http://localhost:3000", "x-forwarded-for": randomUUID(), ...headers }
   const response = { writeHead(status) { this.status = status }, end(text) { this.data = JSON.parse(text) } }
-  await handleAI(request, response, { url: null, key: "public-anon-key" }, {
-    generate,
-    fetcher: async (url, options) => {
-      calls.push(url)
-      assert.equal(options.headers.Authorization, "Bearer user-session")
-      if (url.endsWith("/user")) return Response.json({ id: randomUUID() }, { status: authorized ? 200 : 401 })
-      if (url.includes("/ingredients?")) return Response.json(products.map(product => ({ ...product,
-        price_cents: product.id === "pasta" ? 1500 : product.id === "tomato" ? 1800 : product.price_cents,
-      })))
-      if (url.endsWith("/create_ai_recipes")) return Response.json([{ day: 0, id: 20 }, { day: 1, id: 21 }])
-      throw Error("Unexpected request")
-    },
+  await handleAI(request, response, {
+    generate: async (...args) => { calls++; return generate(...args) },
+    ingredients: products.map(product => ({ ...product,
+      price_cents: product.id === "pasta" ? 1500 : product.id === "tomato" ? 1800 : product.price_cents,
+    })),
   })
   return { response, calls }
 }
-test("AI endpoint verifies the session, validates model output, and only then saves recipes", async () => {
+test("AI endpoint validates a full menu without a database or account and rejects foreign origins", async () => {
   const { response, calls } = await endpoint({ generate: async () => ({ dinners: [dinner(0), dinner(1)] }) })
   assert.equal(response.status, 200)
   assert.equal(response.data.total, 3300)
-  assert.deepEqual(response.data.week, [20, 21, null, null, null, null, null])
-  assert.equal(calls.length, 3)
+  assert.deepEqual(response.data.dinners.map(dish => dish.day), [0, 1])
+  assert.equal(calls, 1)
   const invalid = await endpoint({ generate: async () => ({ dinners: [] }) })
   assert.equal(invalid.response.status, 422)
-  assert.equal(invalid.calls.length, 2, "Invalid menus must never be persisted")
-  const unauthorized = await endpoint({ authorized: false, generate: () => { throw Error("Must not call AI") } })
-  assert.equal(unauthorized.response.status, 401)
-  assert.equal(unauthorized.calls.length, 1)
+  assert.equal(invalid.response.data.dinners, undefined)
+  const foreign = await endpoint({ headers: { origin: "https://another-site.example" }, generate: () => { throw Error("Must not call AI") } })
+  assert.equal(foreign.response.status, 403)
+  assert.equal(foreign.calls, 0)
 })
 
 test("Vercel's parsed JSON bodies work, while oversized and malformed bodies are rejected", async () => {
@@ -124,11 +117,11 @@ test("Vercel's parsed JSON bodies work, while oversized and malformed bodies are
   for (const platformBody of ["{", () => { throw Error("Malformed JSON") }]) {
     const { response, calls } = await endpoint({ generate, platformBody })
     assert.equal(response.status, 400)
-    assert.equal(calls.length, 1, "Invalid bodies must not reach the catalogue or recipe writes")
+    assert.equal(calls, 0)
   }
   const oversized = await endpoint({ generate, platformBody: { ...input, notes: "x".repeat(21000) } })
   assert.equal(oversized.response.status, 413)
-  assert.equal(oversized.calls.length, 1)
+  assert.equal(oversized.calls, 0)
 })
 
 test("every selectable budget uses a strict budget-minus-€3 target, including the reported €83 case", () => {
@@ -171,7 +164,7 @@ test("AI replans using exact basket feedback and never accepts an under-target m
   await assert.rejects(fitAIWeek(pantry, async () => { called = true }), /cannot reach the spending target/)
   assert.equal(called, false)
 })
-test("Gemini uses the server key, structured output and honest quota errors", async () => {
+test("Gemini uses the server key or page key, structured output and honest quota errors", async () => {
   const previous = process.env.GEMINI_API_KEY
   const previousModel = process.env.GEMINI_MODEL
   process.env.GEMINI_API_KEY = "test-server-only-key"
@@ -193,6 +186,23 @@ test("Gemini uses the server key, structured output and honest quota errors", as
       return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ dinners: [dinner(0), dinner(1)] }) }] } }] })
     })
     assert.equal(result.dinners.length, 2)
+    const pageKey = "test-gemini-key-for-this-page-only"
+    const request = Readable.from([JSON.stringify(preferences({ budget: 3500 }))])
+    request.method = "POST"
+    request.headers = { host: "localhost:3000", "x-forwarded-for": randomUUID(), "x-gemini-api-key": pageKey }
+    const response = { writeHead(status) { this.status = status }, end(text) { this.data = JSON.parse(text) } }
+    await handleAI(request, response, {
+      ingredients: products.map(product => ({ ...product, price_cents: product.id === "pasta" ? 1500 : product.id === "tomato" ? 1800 : product.price_cents })),
+      fetcher: async (url, options) => {
+        assert.ok(url.startsWith("https://generativelanguage.googleapis.com/"))
+        assert.equal(options.headers["x-goog-api-key"], pageKey)
+        assert.ok(!options.body.includes(pageKey))
+        return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ dinners: [dinner(0), dinner(1)] }) }] } }] })
+      },
+    })
+    assert.equal(response.status, 200)
+    assert.equal(response.data.total, 3300)
+    assert.ok(!JSON.stringify(response.data).includes(pageKey))
     await assert.rejects(gemini(plan, async () => new Response(null, { status: 429 })), /free AI limit/)
     await assert.rejects(gemini(plan, async () => new Response(null, { status: 404 })), /selected Gemini model is unavailable/)
   } finally {

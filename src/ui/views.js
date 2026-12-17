@@ -164,7 +164,7 @@ function summary(p, total, editing) {
  <div class="between target-cost"><span>Target groceries</span><b>${targetLabel(p)}</b></div>
  <div class="bar"><div style="width:${Math.min(100, (total * 100) / p.budget)}%"></div></div>
  <div class="between good ${left < 0 || below ? "bad" : ""}"><span>${left < 0 ? "Over budget" : below ? "Below target" : "Remaining budget"}</span><b>${money(below ? target.min - total : Math.abs(left))}</b></div>
- </div><small>Estimated Barcelona prices, rounded to whole packs. Restaurant costs excluded.</small>
+ </div><small>Estimated Barcelona prices, rounded to whole packs. Restaurant costs excluded. Your plan saves in this browser.</small>
  <div class="prefs">${diets[p.diet]}${p.avoid.length ? " · Avoiding " + p.avoid.map(esc).join(", ") : ""}<button class="link" data-act="edit">Edit plan</button></div>
  <button class="outline ai-trigger" data-act="ai">${icon("ai")} Regenerate AI week</button>
  </aside>`
@@ -181,6 +181,7 @@ export function aiDialog(p, automatic = false) {
  <dl class="ai-selections">${selected.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
  <ul class="ai-schedule">${days.map((day, index) => `<li><b>${day}</b><span>${modes[p.schedule[index]]}${p.schedule[index] === "quick" ? " · ≤20 min" : ""}</span></li>`).join("")}</ul>
  ${automatic ? "" : `<label for="ai-notes"><b>Anything else for the whole week?</b></label><textarea id="ai-notes" maxlength="500" rows="3" placeholder="Your food wishes">${esc(p.notes || "")}</textarea>`}
+ <div id="ai-key-field" hidden><label for="ai-key"><b>Gemini API key</b></label><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key"><p class="small">Get a key in <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. It is kept only while this page is open and sent securely to Gemini through this website.</p></div>
  <p class="small">Your food preferences, budget and ingredient prices are sent to Gemini. Prices are catalogue estimates, rounded to whole packs.</p>
  <p id="ai-status" role="status">Checking the AI connection…</p>
  <p id="ai-error" class="bad" role="alert"></p>
@@ -243,4 +244,4 @@ export function manual(p) {
  <div class="row"><label><span id="qty-label">Items</span><input name="qty" type="number" value="1" required min="1" max="99"></label><label>Price each (€)<input name="price" type="number" value="0.00" required step=".01" min="0" max="999.99"></label></div>
  <p id="manual-note" class="small">Set a price to include it in your estimate.</p><div class="actions"><button type="button" class="link" data-act="cancel-item">Cancel</button><button type="submit" class="primary">Add to list</button></div></form>`
 }
-export const help = `<ol><li>Set a seven-day grocery budget for one person, then choose your diet, allergies and pantry.</li><li>Plan any number of dinners. Quick meals take up to 20 minutes.</li><li>Select a recipe for instructions. Use Swap to search, intentionally repeat a dish or exchange two days, including their dinner types.</li><li>Check purchases as you go. The house icon marks a full supply at home. Removing an ingredient leaves a reminder.</li></ol><p>We combine quantities before pricing whole packs. Estimates use sample Barcelona prices and exclude eating out. Check labels for allergens and traces.</p><p>Changes save automatically to a private anonymous session in this browser. Clearing site data removes access.</p><button class="primary" data-act="close">Got it</button>`
+export const help = `<ol><li>Set a seven-day grocery budget for one person, then choose your diet, allergies and pantry.</li><li>Plan any number of dinners. Quick meals take up to 20 minutes.</li><li>Select a recipe for instructions. Use Swap to search, intentionally repeat a dish or exchange two days, including their dinner types.</li><li>Check purchases as you go. The house icon marks a full supply at home. Removing an ingredient leaves a reminder.</li></ol><p>We combine quantities before pricing whole packs. Estimates use sample Barcelona prices and exclude eating out. Check labels for allergens and traces.</p><p>Changes save automatically in this browser. Clearing site data deletes the saved plan. Export it to keep a copy.</p><button class="primary" data-act="close">Got it</button>`

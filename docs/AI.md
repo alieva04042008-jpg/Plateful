@@ -1,60 +1,21 @@
-# Вся неделя с ИИ
+# Full-week AI planning
 
-Plateful отправляет Gemini все выбранные настройки и получает полный план ужинов за неделю в одном ответе. Модель придумывает блюда на каждый выбранный вечер, планируя разнообразие и общие ингредиенты на всю неделю. Недельный бюджет — от **€35 до €100**, по умолчанию €35.
+The main generation action asks Gemini to invent every cooking-night recipe together, using the chosen dates, budget, diet, allergies, pantry, schedule, extra groceries and saved food wishes. Quick dinners take at most 20 minutes. Eating-out and unplanned nights receive no recipe.
 
-## Подключить бесплатный тариф
+## Connect Gemini
 
-1. Откройте [API Keys в Google AI Studio](https://aistudio.google.com/api-keys) и создайте ключ в проекте с бесплатным тарифом.
-2. Скопируйте `.env.ai.example` в `.env.ai` в корне Plateful, если файл ещё не создан. Заполните его в редакторе:
+Get an API key from [Google AI Studio](https://aistudio.google.com/api-keys). When the planner asks for a key, paste it into the password field and select **Generate entire week**. The key stays in page memory until reload or closing the page. It is sent only to this site's AI endpoint, then to Gemini; it is excluded from saved plans and responses.
 
-```dotenv
-GEMINI_API_KEY=ваш_ключ
-GEMINI_MODEL=gemini-3.5-flash-lite
-```
+Optionally configure a server key to skip the form: set `GEMINI_API_KEY` in Vercel and redeploy. Locally, copy [.env.ai.example](../.env.ai.example) to `.env.ai` and fill it in. The default model is `gemini-3.5-flash-lite`; `GEMINI_MODEL` can override it. No provider key is bundled or committed.
 
-3. Сохраните файл. Перезапуск сервера не требуется: настройки читаются при обращении к ИИ. Если уже открыт диалог с сообщением об отсутствии подключения, закройте его и нажмите генерацию снова.
-4. Выберите бюджет, диету, аллергии, продукты дома, неделю и тип ужина для каждого дня. На третьем шаге можно добавить пожелания ко всей неделе, например «Mediterranean dishes, more vegetables». Нажмите основную кнопку **Generate my week with AI**: начнётся генерация всей недели с показом всех выбранных настроек.
-5. Дождитесь меню и индикатора **Saved**. Новые рецепты и их ингредиенты будут доступны после обновления страницы и в поиске этого пользователя.
+Provider free-tier quotas still apply. The app reports quota/configuration errors and does not switch to a paid provider or silently replace AI output with catalogue meals. Use **Plan without AI** to choose catalogue planning explicitly.
 
-Для нового полного меню нажмите **Regenerate AI week** в готовом плане. Даты, ограничения и пожелания восстанавливаются из сохранённого плана. Через **Edit plan** можно изменить выбор и нажать **Update my week with AI**.
+## Price validation
 
-ИИ не добавляет отдельные блюда к заранее сгенерированному меню: основной сценарий получает от модели все ужины для выбранной недели. Вечера **Eating out** и **Leave unplanned** сохраняются без рецептов; **Quick meal** ограничен 20 минутами. Если готовить не нужно ни в один день, сохраняется пустая неделя без запроса к модели. Для обычного подбора пользователь должен самостоятельно открыть **Plan without AI** и выбрать каталог; ошибка ИИ не запускает этот подбор автоматически.
+The trusted ingredient and price list is [src/data/catalogue.json](../src/data/catalogue.json). The model cannot change prices or add unpriced ingredients. The server validates dietary restrictions, quantities, day coverage, cooking times, serving limits and the combined whole-pack total. Ingredients at home cost zero; extra groceries join the same quantity pool.
 
-Google указывает бесплатные входные и выходные токены для `gemini-3.5-flash-lite` на бесплатном тарифе, с ограничениями использования. Используйте проект без включённого платного биллинга, если требуется строго бесплатная работа. Само приложение не включает оплату и не переключается на платный сервис. При исчерпании лимита появится сообщение; обычный подбор из каталога продолжит работать. Актуальные условия: [официальные цены Gemini](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite).
+For every €35–100 selection, the target is **budget minus €3 through budget**: €83 means €80–83. If the first response misses it, the app finds a compatible allocation of ingredients within portion limits and asks Gemini to write fresh recipes for those exact quantities. At most three model calls are made for one generation. Impossible combinations produce an error.
 
-API-ключ хранится только в `.env.ai` или переменной окружения `GEMINI_API_KEY`. Он не попадает в браузер, `config.json` или сборку. Файлы `.env*`, кроме шаблонов, исключены из Git.
+A week without cooking nights needs no model request. The browser independently checks returned recipes and prices before importing them, then saves the plan locally. Reload restores the recipes, preferences and shopping progress without contacting a database.
 
-## Как проверяется стоимость
-
-ИИ получает допустимые ингредиенты, их единицы измерения, размер и цену упаковки, общий бюджет недели, продукты дома, аллергии, тип питания, дату начала недели, все семь дней с их датами и статусами, дополнительные покупки и пожелания. Он не получает сессионный токен пользователя или учётные данные базы. Пожелания сохраняются в `meal_plans.ai_notes` и восстанавливаются при повторном открытии и редактировании.
-
-Сервер проверяет, что все ингредиенты существуют, количества допустимы, блюда соответствуют диете и аллергиям, а быстрые ужины укладываются в 20 минут. Требуемые количества за всю неделю складываются с дополнительными покупками, после чего округляются вверх до упаковок. Продукты, отмеченные дома, исключаются из покупок.
-
-Выбранный бюджет — целевой расход. Для любой суммы €35–100 допустимый итог ИИ-плана составляет **от бюджета минус €3 до бюджета**: €83 → €80–83, €35 → €32–35, €100 → €97–100. Меню ниже или выше диапазона не сохраняется. Если первый ответ не подходит, приложение рассчитывает подходящий набор допустимых ингредиентов с ограничениями порций и просит ИИ написать все рецепты заново для этих точных количеств. Итоговые инструкции и цены снова проверяются. На генерацию допускается не более трёх обращений к модели.
-
-Цены не меняются, неиспользуемые покупки не добавляются. Если совместить бюджет, ограничения и число ужинов не удаётся, показывается ошибка с предложением изменить настройки. Для полностью пустой недели минимальный расход равен нулю. Ручные изменения и явный подбор из каталога могут дать меньший итог; сводка показывает **Below target**. Существующие планы остаются прежними: для нового целевого расчёта нажмите **Regenerate AI week**.
-
-Цены берутся из `public.ingredients.price_cents`: это исходные примерные цены Барселоны, без автоматического получения актуальных цен супермаркетов. ИИ не придумывает цены. Для другого магазина обновляйте каталог через доверенные SQL-запросы, сохраняя размер упаковки и цену в центах. Для добавленных продуктов также задавайте `diet`: `0` — мясо/рыба, `1` — вегетарианское, `2` — растительное, и корректный `allergen`.
-
-Новые рецепты принадлежат создавшему их пользователю. Другой пользователь не видит их и не может добавить в свой план. Сохранение самого плана повторно проверяет владельца, ограничения и стоимость по базе. Изменение цены во время генерации не приводит к тихому сохранению неверного итога.
-
-## База и существующая установка
-
-При локальном запуске миграции из `supabase/migrations/` применяются автоматически. Для уже работающего или облачного Supabase выполните файлы в SQL Editor по порядку:
-
-1. [202612170001_budget_100.sql](../supabase/migrations/202612170001_budget_100.sql)
-2. [202612170002_ai_recipes.sql](../supabase/migrations/202612170002_ai_recipes.sql)
-3. [202612170003_ai_week_preferences.sql](../supabase/migrations/202612170003_ai_week_preferences.sql)
-4. [202612170004_budget_min_35.sql](../supabase/migrations/202612170004_budget_min_35.sql)
-
-Миграции сохраняют существующие планы, лимиты бюджета и рецепты. При редактировании или генерации новой недели старый бюджет ниже €35 будет предложено повысить до €35. Новые и изменяемые лимиты проверяются в базе. Для нового облачного проекта сначала выполните `schema.sql` и `seed.sql`, затем эти миграции.
-
-Для ограничения использования приложение допускает до пяти обращений к модели на пользователя за десять минут, включая исправления меню, и одну одновременную генерацию. Личная библиотека ограничена 200 ИИ-рецептами. Это дополнительные ограничения приложения; лимиты Google действуют отдельно.
-
-## Проверки
-
-`npm test` проверяет объединение упаковок, остатки дома и дополнительные покупки, нижнюю и верхнюю границы всех 66 выбираемых бюджетов, подбор ингредиентов по исходным ценам для €35/50/60/83/100, повторную генерацию инструкций, диету, аллергии, быстрые дни, ошибки ИИ, серверное хранение ключа и обработку исчерпанной квоты. Ответ Gemini в этих тестах подменяется: сетевой запрос к модели не выполняется.
-
-`npm run test:integration` проверяет реальную запись ИИ-рецептов в PostgreSQL, их приватность, сохранение бюджета €100, запрет сумм выше €100 и откат некорректной партии рецептов. Реальное обращение к Gemini требует настроенного ключа.
-
-`npm run test:browser:ai` проверяет основную кнопку генерации, передачу всех выбранных настроек, полную неделю с пятью новыми ужинами и двумя неактивными вечерами, отсутствие ключа без подмены каталогом, ошибку и повтор, сохранение всех блюд и пожеланий, обновление страницы и покупки на реальной локальной базе. Ответ модели в этой проверке также подменяется. Браузер задаётся переменной `CHROMIUM`, как в обычной браузерной проверке.
+The server's soft limit is five model calls per client address in ten minutes, with one active generation at a time. On Vercel this counter is per function instance; the provider's own quota applies separately.

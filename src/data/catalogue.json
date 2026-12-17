@@ -1,0 +1,957 @@
+{
+  "ingredients": [
+    {
+      "id": "rice",
+      "name": "Rice",
+      "pack_size": 1000,
+      "unit": "g",
+      "price_cents": 116,
+      "category": "Cupboard",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "lentils",
+      "name": "Cooked lentils",
+      "pack_size": 400,
+      "unit": "g",
+      "price_cents": 90,
+      "category": "Cupboard",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "eggs",
+      "name": "Eggs",
+      "pack_size": 6,
+      "unit": "eggs",
+      "price_cents": 169,
+      "category": "Fridge & freezer",
+      "allergen": "Eggs",
+      "diet": 1
+    },
+    {
+      "id": "carrots",
+      "name": "Carrots",
+      "pack_size": 1000,
+      "unit": "g",
+      "price_cents": 119,
+      "category": "Fruit & vegetables",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "pasta",
+      "name": "Pasta",
+      "pack_size": 500,
+      "unit": "g",
+      "price_cents": 95,
+      "category": "Cupboard",
+      "allergen": "Wheat / gluten",
+      "diet": 2
+    },
+    {
+      "id": "tomato",
+      "name": "Chopped tomatoes",
+      "pack_size": 400,
+      "unit": "g",
+      "price_cents": 99,
+      "category": "Cupboard",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "chickpeas",
+      "name": "Cooked chickpeas",
+      "pack_size": 400,
+      "unit": "g",
+      "price_cents": 98,
+      "category": "Cupboard",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "peas",
+      "name": "Frozen peas",
+      "pack_size": 450,
+      "unit": "g",
+      "price_cents": 135,
+      "category": "Fridge & freezer",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "spinach",
+      "name": "Spinach",
+      "pack_size": 250,
+      "unit": "g",
+      "price_cents": 149,
+      "category": "Fruit & vegetables",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "potato",
+      "name": "Potatoes",
+      "pack_size": 1000,
+      "unit": "g",
+      "price_cents": 185,
+      "category": "Fruit & vegetables",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "onion",
+      "name": "Onions",
+      "pack_size": 1000,
+      "unit": "g",
+      "price_cents": 109,
+      "category": "Fruit & vegetables",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "coconut",
+      "name": "Coconut milk",
+      "pack_size": 400,
+      "unit": "ml",
+      "price_cents": 169,
+      "category": "Cupboard",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "curry",
+      "name": "Curry powder",
+      "pack_size": 45,
+      "unit": "g",
+      "price_cents": 139,
+      "category": "Oil, spices & nuts",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "oil",
+      "name": "Olive oil",
+      "pack_size": 500,
+      "unit": "ml",
+      "price_cents": 429,
+      "category": "Oil, spices & nuts",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "salt",
+      "name": "Salt",
+      "pack_size": 1000,
+      "unit": "g",
+      "price_cents": 42,
+      "category": "Oil, spices & nuts",
+      "allergen": "",
+      "diet": 2
+    },
+    {
+      "id": "salmon",
+      "name": "Salmon",
+      "pack_size": 250,
+      "unit": "g",
+      "price_cents": 695,
+      "category": "Fish",
+      "allergen": "Fish / shellfish",
+      "diet": 0
+    },
+    {
+      "id": "cheese",
+      "name": "Feta",
+      "pack_size": 200,
+      "unit": "g",
+      "price_cents": 249,
+      "category": "Fridge & freezer",
+      "allergen": "Milk",
+      "diet": 1
+    },
+    {
+      "id": "tofu",
+      "name": "Tofu",
+      "pack_size": 250,
+      "unit": "g",
+      "price_cents": 219,
+      "category": "Fridge & freezer",
+      "allergen": "Soy",
+      "diet": 2
+    },
+    {
+      "id": "tuna",
+      "name": "Canned tuna",
+      "pack_size": 120,
+      "unit": "g",
+      "price_cents": 235,
+      "category": "Fish",
+      "allergen": "Fish / shellfish",
+      "diet": 0
+    },
+    {
+      "id": "nuts",
+      "name": "Almonds",
+      "pack_size": 150,
+      "unit": "g",
+      "price_cents": 295,
+      "category": "Oil, spices & nuts",
+      "allergen": "Tree nuts",
+      "diet": 2
+    },
+    {
+      "id": "peanut",
+      "name": "Peanut butter",
+      "pack_size": 350,
+      "unit": "g",
+      "price_cents": 275,
+      "category": "Oil, spices & nuts",
+      "allergen": "Peanuts",
+      "diet": 2
+    }
+  ],
+  "recipes": [
+    {
+      "id": 0,
+      "name": "Lentils & rice",
+      "minutes": 20,
+      "diet": 2,
+      "instructions": [
+        "Cook the rice according to the pack instructions.",
+        "Meanwhile, grate the carrot and soften it in oil for 4 minutes.",
+        "Stir in the drained lentils. Heat through, season and serve over the rice."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 0,
+          "ingredient_id": "lentils",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 0,
+          "ingredient_id": "rice",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 0,
+          "ingredient_id": "carrots",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 0,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 0,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Egg fried rice",
+      "minutes": 20,
+      "diet": 1,
+      "instructions": [
+        "Cook the rice following the pack instructions.",
+        "Heat the oil and fry the grated carrot and peas until cooked through.",
+        "Add the beaten eggs and stir until fully set. Fold in the rice and season."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 1,
+          "ingredient_id": "eggs",
+          "quantity": 2
+        },
+        {
+          "recipe_id": 1,
+          "ingredient_id": "rice",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 1,
+          "ingredient_id": "carrots",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 1,
+          "ingredient_id": "peas",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 1,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 1,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Tomato pasta",
+      "minutes": 20,
+      "diet": 2,
+      "instructions": [
+        "Boil the pasta in salted water according to the pack instructions.",
+        "Simmer the tomatoes in olive oil for 10 minutes.",
+        "Drain the pasta and toss with the sauce."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 2,
+          "ingredient_id": "pasta",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 2,
+          "ingredient_id": "tomato",
+          "quantity": 200
+        },
+        {
+          "recipe_id": 2,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 2,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Chickpea bowl",
+      "minutes": 15,
+      "diet": 2,
+      "instructions": [
+        "Warm the tomatoes in olive oil for 5 minutes.",
+        "Drain the chickpeas and stir them in. Heat through.",
+        "Fold in washed spinach until wilted and season."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 3,
+          "ingredient_id": "chickpeas",
+          "quantity": 200
+        },
+        {
+          "recipe_id": 3,
+          "ingredient_id": "tomato",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 3,
+          "ingredient_id": "spinach",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 3,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 3,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Potato omelette",
+      "minutes": 30,
+      "diet": 1,
+      "instructions": [
+        "Thinly slice the potato and onion. Cook in a covered pan with oil until tender.",
+        "Beat the eggs with a pinch of salt and pour over the vegetables.",
+        "Cover and cook gently until the eggs are fully set."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 4,
+          "ingredient_id": "potato",
+          "quantity": 250
+        },
+        {
+          "recipe_id": 4,
+          "ingredient_id": "eggs",
+          "quantity": 2
+        },
+        {
+          "recipe_id": 4,
+          "ingredient_id": "onion",
+          "quantity": 50
+        },
+        {
+          "recipe_id": 4,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 4,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Vegetable curry",
+      "minutes": 35,
+      "diet": 2,
+      "instructions": [
+        "Cook the rice according to the pack instructions.",
+        "Stir the curry powder into warm oil for 30 seconds. Add the coconut milk and drained chickpeas.",
+        "Simmer for 12 minutes. Wilt the spinach in the curry, season and serve with rice."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 5,
+          "ingredient_id": "chickpeas",
+          "quantity": 180
+        },
+        {
+          "recipe_id": 5,
+          "ingredient_id": "coconut",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 5,
+          "ingredient_id": "curry",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 5,
+          "ingredient_id": "rice",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 5,
+          "ingredient_id": "spinach",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 5,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 5,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Lentil soup",
+      "minutes": 30,
+      "diet": 2,
+      "instructions": [
+        "Dice the vegetables. Soften the onion and carrot in the oil.",
+        "Add the potato and 350 ml water. Simmer until tender.",
+        "Stir in drained lentils, heat through and season."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 6,
+          "ingredient_id": "lentils",
+          "quantity": 200
+        },
+        {
+          "recipe_id": 6,
+          "ingredient_id": "carrots",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 6,
+          "ingredient_id": "onion",
+          "quantity": 50
+        },
+        {
+          "recipe_id": 6,
+          "ingredient_id": "potato",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 6,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 6,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Salmon rice bowl",
+      "minutes": 20,
+      "diet": 0,
+      "instructions": [
+        "Cook the rice according to the pack instructions.",
+        "Dice the salmon and sauté in oil until cooked through to 63°C.",
+        "Add washed spinach and cook until wilted. Season and serve over rice."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 7,
+          "ingredient_id": "salmon",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 7,
+          "ingredient_id": "rice",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 7,
+          "ingredient_id": "spinach",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 7,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 7,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Spinach & feta pasta",
+      "minutes": 20,
+      "diet": 1,
+      "instructions": [
+        "Cook the pasta in salted water and drain.",
+        "Wilt the spinach in oil and toss it with the pasta.",
+        "Crumble the feta on top."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 8,
+          "ingredient_id": "pasta",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 8,
+          "ingredient_id": "spinach",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 8,
+          "ingredient_id": "cheese",
+          "quantity": 70
+        },
+        {
+          "recipe_id": 8,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 8,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Tofu & peas",
+      "minutes": 15,
+      "diet": 2,
+      "instructions": [
+        "Pat the tofu dry and cut into cubes. Fry in oil until golden.",
+        "Add grated carrot and peas. Cook through and season."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 9,
+          "ingredient_id": "tofu",
+          "quantity": 175
+        },
+        {
+          "recipe_id": 9,
+          "ingredient_id": "peas",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 9,
+          "ingredient_id": "carrots",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 9,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 9,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Tuna pasta",
+      "minutes": 15,
+      "diet": 0,
+      "instructions": [
+        "Cook the pasta in salted water and drain.",
+        "Simmer the tomatoes in oil. Stir in the drained tuna, warm through and toss with pasta."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 10,
+          "ingredient_id": "pasta",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 10,
+          "ingredient_id": "tuna",
+          "quantity": 120
+        },
+        {
+          "recipe_id": 10,
+          "ingredient_id": "tomato",
+          "quantity": 130
+        },
+        {
+          "recipe_id": 10,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 10,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Almond rice",
+      "minutes": 20,
+      "diet": 2,
+      "instructions": [
+        "Cook the rice according to the pack instructions.",
+        "Toast the chopped almonds in oil, add spinach and cook until wilted.",
+        "Mix with rice and season."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 11,
+          "ingredient_id": "nuts",
+          "quantity": 45
+        },
+        {
+          "recipe_id": 11,
+          "ingredient_id": "rice",
+          "quantity": 90
+        },
+        {
+          "recipe_id": 11,
+          "ingredient_id": "spinach",
+          "quantity": 90
+        },
+        {
+          "recipe_id": 11,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 11,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Peanut noodles",
+      "minutes": 20,
+      "diet": 2,
+      "instructions": [
+        "Cook the pasta and reserve some cooking water.",
+        "Soften grated carrot in oil. Stir the peanut butter with a little warm pasta water until smooth.",
+        "Combine the sauce, carrot and pasta. Season to taste."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 12,
+          "ingredient_id": "peanut",
+          "quantity": 40
+        },
+        {
+          "recipe_id": 12,
+          "ingredient_id": "pasta",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 12,
+          "ingredient_id": "carrots",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 12,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 12,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Lentil pasta",
+      "minutes": 20,
+      "diet": 2,
+      "instructions": [
+        "Boil the pasta in salted water and drain.",
+        "Simmer the tomatoes and drained lentils with oil for 8 minutes. Toss with the pasta."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 13,
+          "ingredient_id": "pasta",
+          "quantity": 90
+        },
+        {
+          "recipe_id": 13,
+          "ingredient_id": "lentils",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 13,
+          "ingredient_id": "tomato",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 13,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 13,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Chickpea rice",
+      "minutes": 20,
+      "diet": 2,
+      "instructions": [
+        "Cook the rice following the pack instructions.",
+        "Grate and fry the carrot in oil. Add drained chickpeas, heat through, season and fold into the rice."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 14,
+          "ingredient_id": "rice",
+          "quantity": 90
+        },
+        {
+          "recipe_id": 14,
+          "ingredient_id": "chickpeas",
+          "quantity": 170
+        },
+        {
+          "recipe_id": 14,
+          "ingredient_id": "carrots",
+          "quantity": 80
+        },
+        {
+          "recipe_id": 14,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 14,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Tomato lentils",
+      "minutes": 15,
+      "diet": 2,
+      "instructions": [
+        "Simmer the tomatoes with olive oil for 8 minutes.",
+        "Stir in the drained lentils, heat thoroughly and season."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 15,
+          "ingredient_id": "tomato",
+          "quantity": 190
+        },
+        {
+          "recipe_id": 15,
+          "ingredient_id": "lentils",
+          "quantity": 200
+        },
+        {
+          "recipe_id": 15,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 15,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Crispy chickpeas & carrots",
+      "minutes": 15,
+      "diet": 2,
+      "instructions": [
+        "Drain and dry the chickpeas. Fry in oil for 6 minutes.",
+        "Add grated carrots. Cook for another 5 minutes and season."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 16,
+          "ingredient_id": "chickpeas",
+          "quantity": 200
+        },
+        {
+          "recipe_id": 16,
+          "ingredient_id": "carrots",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 16,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 16,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Carrot rice",
+      "minutes": 20,
+      "diet": 2,
+      "instructions": [
+        "Cook the rice following the pack instructions.",
+        "Fry grated carrots in oil until tender. Mix with the rice and season."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 17,
+          "ingredient_id": "carrots",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 17,
+          "ingredient_id": "rice",
+          "quantity": 100
+        },
+        {
+          "recipe_id": 17,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 17,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Lentil & carrot skillet",
+      "minutes": 15,
+      "diet": 2,
+      "instructions": [
+        "Grate the carrots and sauté in oil until tender.",
+        "Stir in drained lentils and heat through. Season with salt."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 18,
+          "ingredient_id": "lentils",
+          "quantity": 180
+        },
+        {
+          "recipe_id": 18,
+          "ingredient_id": "carrots",
+          "quantity": 140
+        },
+        {
+          "recipe_id": 18,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 18,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Pea rice",
+      "minutes": 20,
+      "diet": 2,
+      "instructions": [
+        "Cook the rice according to the pack instructions.",
+        "Cook peas in a splash of water until tender. Drain, then mix with rice, oil and salt."
+      ],
+      "recipe_ingredients": [
+        {
+          "recipe_id": 19,
+          "ingredient_id": "rice",
+          "quantity": 90
+        },
+        {
+          "recipe_id": 19,
+          "ingredient_id": "peas",
+          "quantity": 150
+        },
+        {
+          "recipe_id": 19,
+          "ingredient_id": "oil",
+          "quantity": 5
+        },
+        {
+          "recipe_id": 19,
+          "ingredient_id": "salt",
+          "quantity": 1
+        }
+      ]
+    }
+  ]
+}

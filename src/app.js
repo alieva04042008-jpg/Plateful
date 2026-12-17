@@ -1,4 +1,4 @@
-import * as db from "./services/db.js"
+import * as storage from "./services/storage.js"
 import * as ai from "./services/ai.js"
 import {
   days,
@@ -54,6 +54,10 @@ modal.addEventListener("close", () => {
   aiState?.controller?.abort()
   aiState = null
 })
+modal.addEventListener("input", event => {
+  if (event.target.id === "ai-key" && aiState?.needsKey && !aiState.controller)
+    $("ai-submit").disabled = !event.target.value.trim()
+})
 async function openAI(automatic = false) {
   if (saving()) return popup("Wait for your plan to save", "<p>Wait for Saved before generating a new menu.</p>")
   if (screen === "setup" && $("start") && (!$("start").checkValidity() || !$("start").value)) {
@@ -75,11 +79,14 @@ async function openAI(automatic = false) {
     }
     const connection = await ai.status()
     if (aiState !== current || !modal.open) return
+    current.needsKey = !connection.configured
+    $("ai-key-field").hidden = connection.configured
+    $("ai-key").value = ai.getKey()
     $("ai-status").textContent = connection.configured
       ? "AI will generate every cooking night together using the selections below and one weekly budget."
-      : "AI isn’t connected yet. Add a Gemini API key to generate your weekly plan. Your selections are kept in the form."
-    $("ai-submit").disabled = !connection.configured
-    if (automatic && connection.configured) return generateAI()
+      : "Paste your Gemini API key below to generate the whole week. Your key is used only for this open page."
+    $("ai-submit").disabled = !connection.configured && !ai.getKey()
+    if (automatic && (connection.configured || ai.getKey())) return generateAI()
   } catch (error) {
     if (aiState === current) $("ai-status").textContent = error.message
   }
@@ -87,9 +94,12 @@ async function openAI(automatic = false) {
 async function generateAI() {
   const current = aiState
   if (!current || current.controller) return
+  if (current.needsKey) ai.setKey($("ai-key").value)
+  if (current.needsKey && !ai.getKey()) return $("ai-key").focus()
   current.controller = new AbortController()
   current.source.notes = $("ai-notes")?.value ?? current.source.notes ?? ""
   if ($("ai-notes")) $("ai-notes").disabled = true
+  $("ai-key").disabled = true
   $("ai-submit").disabled = true
   $("ai-submit").textContent = "Planning your week…"
   $("ai-error").textContent = ""
@@ -98,12 +108,13 @@ async function generateAI() {
   try {
     const result = await ai.generate(current.source, current.controller.signal)
     if (aiState !== current || !modal.open) return
-    const data = await db.catalogue()
+    const week = await storage.addRecipes(result.dinners, current.source)
+    const data = await storage.catalogue()
     if (aiState !== current || !modal.open) return
     if (revision !== current.revision || planId !== current.planId)
       throw Error("Your saved plan changed. Reload it before generating a new menu.")
     configure(data)
-    const next = { ...current.source, week: result.week, removed: [] }
+    const next = { ...current.source, week, removed: [] }
     const range = spendingRange(next)
     if (!valid(next) || shop(next).total !== result.total)
       throw Error("Ingredient prices or preferences changed. Try generating again.")
@@ -126,6 +137,7 @@ async function generateAI() {
       $("ai-submit").disabled = false
       $("ai-submit").textContent = "Generate entire week"
       if ($("ai-notes")) $("ai-notes").disabled = false
+      $("ai-key").disabled = false
     }
   }
 }
@@ -147,6 +159,7 @@ function sync() {
   const del = app.querySelector('[data-act="delete"]')
   if (del) del.disabled = saving()
   $("sync").textContent = label
+  $("sync").title = "Saved in this browser"
   $("sync").className = failed ? "bad" : ""
 }
 function persist() {
@@ -170,7 +183,7 @@ async function flush() {
           key: crypto.randomUUID(),
         }
       }
-      const result = await db.storeWeek(active.snapshot, active.expected, active.key)
+      const result = await storage.storeWeek(active.snapshot, active.expected, active.key)
       planId = result.id
       revision = result.revision
       plan.id = planId
@@ -181,7 +194,7 @@ async function flush() {
     failed = err
     if (/Stale plan|Prices changed|conflicts with preferences/.test(err.message))
       issue("The saved plan or catalogue changed. Loading it will discard unsaved changes.", "reload")
-    else issue("Changes haven’t saved. Keep this tab open and retry when connected.")
+    else issue("Changes haven’t saved. Keep this tab open, check browser storage and retry.")
   } finally {
     writing = false
     sync()
@@ -294,7 +307,7 @@ async function removePlan() {
   sync()
   $("confirm-delete").disabled = true
   try {
-    await db.deleteWeek(planId, revision)
+    await storage.deleteWeek(planId, revision)
     plan = null
     previous = null
     message = ""
@@ -331,8 +344,8 @@ async function init() {
   app.innerHTML = '<p class="loading" role="status">Loading your planner…</p>'
   $("issues").replaceChildren()
   try {
-    await db.connect()
-    const [data, saved] = await Promise.all([db.catalogue(), db.loadWeek()])
+    await storage.connect()
+    const [data, saved] = await Promise.all([storage.catalogue(), storage.loadWeek()])
     configure(data)
     adopt(saved)
     ready = true
@@ -340,7 +353,7 @@ async function init() {
     else start()
   } catch (err) {
     app.innerHTML =
-      `<section class="card saved"><h2>Couldn’t load your planner</h2><p>${ui.esc(err.message || "Check your connection and database setup.")}</p><p>Check your Supabase setup, including anonymous sign-ins. Your saved data hasn’t been overwritten.</p><button class="primary" data-act="init">Try again</button></section>`
+      `<section class="card saved"><h2>Couldn’t load your planner</h2><p>${ui.esc(err.message || "Check this website's browser storage permissions.")}</p><p>Your saved browser data has been left unchanged.</p><button class="primary" data-act="init">Try again</button></section>`
   }
 }
 // Observe other tabs without clobbering unsaved local edits or an open form.
@@ -359,9 +372,9 @@ async function refresh() {
   const rev = revision,
     id = planId
   try {
-    const latest = await db.revision()
+    const latest = await storage.revision()
     if (latest?.id !== id || latest?.revision !== rev) {
-      const [data, saved] = await Promise.all([db.catalogue(), db.loadWeek()])
+      const [data, saved] = await Promise.all([storage.catalogue(), storage.loadWeek()])
       if (
         !saving() &&
         revision === rev &&
@@ -386,6 +399,7 @@ async function refresh() {
 }
 setInterval(refresh, 20000)
 window.addEventListener("focus", refresh)
+window.addEventListener("storage", event => { if (event.key === storage.storageKey) refresh() })
 document.addEventListener("visibilitychange", refresh)
 function openSearch(d, mode) {
   const status = mode || (plan.schedule[d] === "quick" ? "quick" : "cook")

@@ -2,42 +2,61 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Plateful · Установить зависимости",
+      "label": "Plateful: Install dependencies",
       "type": "process",
       "command": "npm",
-      "args": ["ci"],
-      "windows": { "command": "npm.cmd" },
-      "options": { "cwd": "${workspaceFolder}" },
+      "args": [
+        "ci"
+      ],
+      "windows": {
+        "command": "npm.cmd"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     },
     {
-      "label": "Plateful · Запустить с базой данных",
+      "label": "Plateful: Start",
       "type": "process",
       "command": "npm",
-      "args": ["run", "dev"],
-      "windows": { "command": "npm.cmd" },
-      "options": { "cwd": "${workspaceFolder}" },
-      "dependsOn": ["Plateful · Установить зависимости"],
-      "group": { "kind": "build", "isDefault": true },
-      "presentation": { "reveal": "always", "panel": "dedicated", "focus": false },
+      "args": [
+        "run",
+        "dev"
+      ],
+      "windows": {
+        "command": "npm.cmd"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "dependsOn": [
+        "Plateful: Install dependencies"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false
+      },
       "problemMatcher": []
     },
     {
-      "label": "Plateful · Проверить планировщик",
+      "label": "Plateful: Test",
       "type": "process",
       "command": "npm",
-      "args": ["test"],
-      "windows": { "command": "npm.cmd" },
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": []
-    },
-    {
-      "label": "Plateful · Остановить контейнеры базы данных",
-      "type": "process",
-      "command": "npm",
-      "args": ["stop"],
-      "windows": { "command": "npm.cmd" },
-      "options": { "cwd": "${workspaceFolder}" },
+      "args": [
+        "test"
+      ],
+      "windows": {
+        "command": "npm.cmd"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     }
   ]

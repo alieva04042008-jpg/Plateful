@@ -1,4 +1,4 @@
-// The catalogue comes from the authenticated relational read, never a fallback menu.
+// The priced catalogue and saved AI recipes use the same planning rules.
 export let products = {},
   recipes = [],
   allergens = []

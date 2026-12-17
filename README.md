@@ -1,109 +1,83 @@
 # Plateful
 
-Plateful is a weekly dinner planner for one person. Generate recipes that match your budget and food preferences, get a shopping list priced by whole packs, save your plan with Supabase, and export it as a PDF, CSV or calendar file.
+Plateful plans a week's dinners for one person, checks grocery costs against your budget, and builds a shopping list. Plans save automatically in your browser. The app opens without an account or database setup.
 
-The weekly budget ranges from **€35 to €100**, with €35 selected by default. **Generate my week with AI** creates the entire week's dinners with Gemini, using your budget, diet, allergies, pantry ingredients, dates, dinner schedule and food wishes. The server checks dietary restrictions and calculates the combined cost of whole grocery packs.
+## Run locally
 
-For AI planning, the selected amount is a spending target: groceries must cost **between your budget minus €3 and your budget**. For example, €83 means €80–83, €35 means €32–35, and €100 means €97–100. If your restrictions, pantry ingredients or number of cooking nights make that target impossible with dinner portions, the app asks you to adjust your choices. A week without cooking nights has no minimum spend. Prices are sample Barcelona catalogue prices, rounded up to whole packs; restaurant costs are excluded.
-
-## AI setup
-
-Create an API key in [Google AI Studio](https://aistudio.google.com/api-keys). Copy [.env.ai.example](.env.ai.example) to `.env.ai` and fill in `GEMINI_API_KEY`. Complete the three setup steps in the app, then click **Generate my week with AI**. The API key stays on the server. See [the AI setup guide](docs/AI.md) (in Russian) for detailed instructions and free-tier information.
-
-Use **Regenerate AI week** to generate a new version of an existing plan. Your preferences and food wishes are saved with the plan and reused when you regenerate it.
-
-To choose from existing recipes, explicitly select **Plan without AI**. Catalogue plans may cost less than the spending target. An AI error leaves your current plan unchanged and does not automatically generate a catalogue plan.
-
-## Quick start
-
-Open the project folder in your editor and run all commands from the directory containing `package.json`.
-
-You need **Node.js 22.12 or later** and **Docker with Compose v2**. If you use nvm, run `nvm install` and `nvm use` to select the version in `.nvmrc`. For Linux / WSL without Docker, follow the instructions below.
+Use **Node.js 22.12 or later**. Open a terminal in the project folder and run:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open **http://127.0.0.1:3000**. The first run prepares the local database and loads 20 catalogue recipes. Keep the terminal running. JavaScript and static assets rebuild automatically when you edit them; refresh your browser to see the changes.
+Open **http://127.0.0.1:3000**. Keep the terminal running and refresh the browser after editing files. Press **Ctrl+C** to stop. For a build without file watching, use `npm start`.
 
-To stop the app, press **Ctrl+C**, then run `npm stop`. Your database remains in the Docker volume.
+You can also open [Plateful.code-workspace](Plateful.code-workspace) in VS Code and press **Ctrl+Shift+B**.
 
-You can also open [Plateful.code-workspace](Plateful.code-workspace) in VS Code and start the project with **Ctrl+Shift+B**. See [the VS Code guide](docs/START.md) (in Russian) for more details.
+## Deploy on Vercel
 
-### Linux / WSL without Docker
+Connect this GitHub repository and deploy its root directory. The included [vercel.json](vercel.json) runs `npm run build`, serves `dist/`, and routes AI requests to a Node.js function. The planner needs no environment variables to open, save a week or use catalogue recipes.
 
-With Node.js 22.12 or later, you can run PostgreSQL, Supabase Auth and PostgREST as native local processes:
+See [the Vercel guide](docs/VERCEL.md) for deployment details.
 
-```sh
-npm ci
-npm run dev:native
-```
+## Generate a week with AI
 
-Open **http://127.0.0.1:3000**. On the first run, the official Auth and PostgREST binaries are downloaded to `.cache/native/`. PostgreSQL is included in the project dependencies. This mode supports Linux x64 and WSL.
+Choose your budget, diet, allergies, ingredients at home, week dates and cooking nights. Add any food wishes, then click **Generate my week with AI**.
 
-The database is stored in `.local/postgres/`, logs in `.local/logs/`, and configuration in `.env`. These files are excluded from Git. Press **Ctrl+C** in the terminal to stop all processes. The next `npm run dev:native` reuses the saved database. Docker and native modes use separate databases and should be run one at a time.
+If prompted, paste your Gemini API key into the planner. Get a key from [Google AI Studio](https://aistudio.google.com/api-keys). The key stays in memory while the page is open; it is not saved with your plan. It is sent to this website's server function, which calls Gemini. Reloading the page clears the key.
+
+For shared AI access without entering a key in the form, optionally set `GEMINI_API_KEY` in Vercel. For local use, copy [.env.ai.example](.env.ai.example) to `.env.ai` and add your key. Keys stay out of Git and the frontend bundle. See [AI setup](docs/AI.md) for details.
+
+**Plan without AI** explicitly selects existing catalogue recipes. An AI failure keeps your current plan unchanged.
+
+## Budget and prices
+
+Weekly budgets range from **€35 to €100**, starting at €35. AI-generated groceries must cost **between your selected budget minus €3 and your budget**:
+
+| Selected budget | AI grocery target |
+| --- | --- |
+| €35 | €32–35 |
+| €83 | €80–83 |
+| €100 | €97–100 |
+
+Quantities are combined across the week before rounding up to whole packs. Ingredients marked at home cost zero. Prices are sample Barcelona prices from [the ingredient catalogue](src/data/catalogue.json), not live supermarket prices. Restaurant costs are excluded.
+
+If the selected restrictions or cooking nights make the target impossible, the app asks you to adjust your choices. Empty weeks have no minimum spend. Explicit catalogue plans and manual edits can cost less; the summary marks a shortfall as **Below target**.
+
+## Saving and export
+
+The current plan, generated recipes and shopping progress are stored in this browser on this device. Other tabs on the same website can refresh the saved plan. A different browser, device or domain has separate data. Clearing site data deletes the saved copy.
+
+Export the week or shopping list as **PDF**, **CSV**, **ICS** or text to keep or share a copy.
 
 ## Project structure
 
 ```text
-Plateful/
-├── public/
-│   ├── index.html          # Page markup and logo
-│   ├── bootstrap.js        # Startup and missing-bundle recovery
-│   ├── styles/             # Base styles and responsive layouts
-│   └── assets/             # Cover photograph and icon
-├── src/
-│   ├── app.js              # Startup, navigation and user actions
-│   ├── domain/             # Meal planning, budgets and AI validation
-│   ├── services/           # Supabase and AI server requests
-│   ├── ui/views.js         # Screens and interface components
-│   └── features/exports.js # Plan exports and sharing
-├── api/                   # Vercel server function entry point
-├── server/                # HTTP server, API gateway and Gemini integration
-├── scripts/               # Build and development tools
-├── supabase/              # SQL schema, migrations, seed data and demo queries
-├── local/                 # Local database setup and native services
-├── tests/
-│   ├── unit/               # Logic checks without a running database
-│   ├── integration/        # Database writes, access control and transactions
-│   ├── e2e/                # Browser checks
-│   └── fixtures/           # Catalogue snapshot and sample AI response
-├── docs/                  # Setup, walkthroughs and test results
-├── compose.yaml           # PostgreSQL, Supabase Auth and PostgREST containers
-├── vercel.json            # Vercel build output, routes and function settings
-└── package.json           # Dependencies and commands
+public/             Page, startup fallback, styles and images
+src/app.js          Navigation, editing and saving
+src/data/           Priced ingredients and catalogue recipes
+src/domain/         Planning, search, budgets and AI validation
+src/services/       Browser storage and AI requests
+src/ui/             Screens and interface components
+src/features/       Exports and sharing
+server/             Local HTTP server and Gemini integration
+api/                Vercel function entry point
+scripts/            Build and development tools
+tests/              Unit and browser checks
+docs/               Setup, AI, deployment and testing guides
 ```
-
-Build output is generated in `dist/`; installed dependencies are stored in `node_modules/`. Edit the application source in `src/` and `public/`.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the local Docker database and rebuild the app when files change |
-| `npm run dev:native` | Run PostgreSQL, Supabase services and the app without Docker on Linux / WSL |
-| `npm run dev:hosted` | Rebuild the app when files change, using configured hosted Supabase |
-| `npm run local` | Start the local Docker database, build the app and run the server |
-| `npm run build` | Create a clean build in `dist/`; no database connection is required |
-| `npm start` | Build and serve the app with an already configured local or hosted database |
-| `npm stop` | Stop the Docker containers while keeping their data |
-| `npm test` | Check planning, search, pack pricing, exports, AI validation and budget fitting without Docker |
-| `npm run test:integration` | Check the running local database, transactions and user isolation |
-| `npm run test:browser` | Run browser checks with the local database and Chromium |
-| `npm run test:browser:ai` | Check full-week AI planning, preferences, shopping and saving with a controlled model response |
-| `npm run test:browser:deployment` | Check missing app files, deployment settings and recovery from startup errors |
+| `npm run dev` | Run locally and rebuild when source files change |
+| `npm run build` | Create the frontend build in `dist/` |
+| `npm start` | Build and run the local server |
+| `npm test` | Check planning, pricing, AI, storage and API routing |
+| `npm run test:browser` | Check the complete planner, shopping and exports |
+| `npm run test:browser:ai` | Check full-week AI generation with controlled model output |
+| `npm run test:browser:deployment` | Check startup without database settings and recovery from missing files |
 
-For integration and browser checks, first start `npm run local` or `npm run dev:native` in a separate terminal. Use the `CHROMIUM` environment variable to set the browser executable path.
-
-## Hosted Supabase
-
-Docker is not required when using your own Supabase project. Run the SQL setup files, enable anonymous sign-in, and fill in `.env.hosted` using [.env.hosted.example](.env.hosted.example). Follow [the hosted Supabase setup guide](docs/SETUP.md#connect-a-hosted-supabase-project) for the full steps.
-
-After setup, use `npm start` or `npm run dev:hosted`. In local mode, `.env` is generated automatically. Environment files are excluded from Git; the example templates are included.
-
-## Deploy on Vercel
-
-Deploy the repository root with the included `vercel.json`. It builds the app with `npm run build`, serves `dist/`, and routes configuration and AI requests to a Node.js function. In Vercel, set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `GEMINI_API_KEY`, then redeploy. You need a hosted Supabase project with the SQL setup and anonymous sign-ins enabled; your local database and `.env` files are not uploaded. Follow [the Vercel deployment guide](docs/VERCEL.md) for all steps and troubleshooting.
-
-Further reading: [presentation walkthrough](docs/DEMO.md) and [test results](docs/TESTING.md).
+Browser checks need Chromium; set `CHROMIUM` to its executable path. See [test details](docs/TESTING.md).
