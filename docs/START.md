@@ -18,7 +18,7 @@ npm run dev
 
 В Windows PowerShell можно использовать npm.cmd вместо npm.
 
-В Linux x64 или WSL без Docker выполните `npm ci` и `npm run dev:native`. База будет храниться в `.local/postgres/`; для остановки достаточно **Ctrl+C**. Подробности — в [README.md](../README.md#linux--wsl-без-docker).
+В Linux x64 или WSL без Docker выполните `npm ci` и `npm run dev:native`. База будет храниться в `.local/postgres/`; для остановки достаточно **Ctrl+C**. Подробности — в [README.md](../README.md#linux--wsl-without-docker).
 
 ## Что редактировать
 

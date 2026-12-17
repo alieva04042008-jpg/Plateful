@@ -1,96 +1,101 @@
 # Plateful
 
-Планировщик ужинов на неделю: подбор блюд под бюджет и предпочтения, список покупок с расчётом упаковок, сохранение в Supabase, экспорт в PDF, CSV и календарь.
+Plateful is a weekly dinner planner for one person. Generate recipes that match your budget and food preferences, get a shopping list priced by whole packs, save your plan with Supabase, and export it as a PDF, CSV or calendar file.
 
-Бюджет: **€35–€100 в неделю**, по умолчанию €35. Основная кнопка **Generate my week with AI** создаёт всю неделю через Gemini по выбранным бюджету, диете, аллергиям, продуктам дома, датам, расписанию ужинов и пожеланиям. ИИ планирует все вечера совместно, а сервер проверяет стоимость целых упаковок и ограничения питания.
+The weekly budget ranges from **€35 to €100**, with €35 selected by default. **Generate my week with AI** creates the entire week's dinners with Gemini, using your budget, diet, allergies, pantry ingredients, dates, dinner schedule and food wishes. The server checks dietary restrictions and calculates the combined cost of whole grocery packs.
 
-Для ИИ выбранная сумма — целевой расход: покупки должны стоить от **бюджета минус €3 до бюджета**. Например, при €83 — €80–83, при €35 — €32–35, при €100 — €97–100. Если ограничения и продукты дома не позволяют набрать эту сумму обычными порциями, появится сообщение для изменения настроек. Существующий план можно пересобрать кнопкой **Regenerate AI week**.
+For AI planning, the selected amount is a spending target: groceries must cost **between your budget minus €3 and your budget**. For example, €83 means €80–83, €35 means €32–35, and €100 means €97–100. If your restrictions, pantry ingredients or number of cooking nights make that target impossible with dinner portions, the app asks you to adjust your choices. A week without cooking nights has no minimum spend. Prices are sample Barcelona catalogue prices, rounded up to whole packs; restaurant costs are excluded.
 
-Для включения ИИ создайте ключ в [Google AI Studio](https://aistudio.google.com/api-keys), заполните `GEMINI_API_KEY` в файле `.env.ai` по [образцу](.env.ai.example), затем завершите три шага выбора и нажмите **Generate my week with AI**. Для готового плана доступна **Regenerate AI week**. Ключ остаётся на сервере. Пошаговая инструкция и условия бесплатного тарифа — в [docs/AI.md](docs/AI.md).
+## AI setup
 
-Пожелания сохраняются с планом и используются при повторной генерации. Подбор из существующих рецептов доступен только при явном выборе **Plan without AI**; при ошибке ИИ автоматической подмены плана нет.
+Create an API key in [Google AI Studio](https://aistudio.google.com/api-keys). Copy [.env.ai.example](.env.ai.example) to `.env.ai` and fill in `GEMINI_API_KEY`. Complete the three setup steps in the app, then click **Generate my week with AI**. The API key stays on the server. See [the AI setup guide](docs/AI.md) (in Russian) for detailed instructions and free-tier information.
 
-## Быстрый запуск
+Use **Regenerate AI week** to generate a new version of an existing plan. Your preferences and food wishes are saved with the plan and reused when you regenerate it.
 
-Откройте эту папку в редакторе. Все команды выполняются здесь, рядом с `package.json`.
+To choose from existing recipes, explicitly select **Plan without AI**. Catalogue plans may cost less than the spending target. An AI error leaves your current plan unchanged and does not automatically generate a catalogue plan.
 
-Нужны **Node.js 22.12 или новее** и **Docker с Compose v2**. Если используете nvm, выполните `nvm install` и `nvm use`: версия указана в `.nvmrc`.
+## Quick start
+
+Open the project folder in your editor and run all commands from the directory containing `package.json`.
+
+You need **Node.js 22.12 or later** and **Docker with Compose v2**. If you use nvm, run `nvm install` and `nvm use` to select the version in `.nvmrc`. For Linux / WSL without Docker, follow the instructions below.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Откройте **http://127.0.0.1:3000**. При первом запуске команда подготовит локальную базу и загрузит 20 рецептов. Оставьте терминал открытым. Изменения в JavaScript и статических файлах автоматически пересобираются; обновите вкладку, чтобы увидеть результат.
+Open **http://127.0.0.1:3000**. The first run prepares the local database and loads 20 catalogue recipes. Keep the terminal running. JavaScript and static assets rebuild automatically when you edit them; refresh your browser to see the changes.
 
-Чтобы завершить работу, нажмите **Ctrl+C**, затем выполните `npm stop`. Данные останутся в томе Docker.
+To stop the app, press **Ctrl+C**, then run `npm stop`. Your database remains in the Docker volume.
 
-Можно открыть [Plateful.code-workspace](Plateful.code-workspace) в VS Code и запустить проект через **Ctrl+Shift+B**. Подробности — в [инструкции для VS Code](docs/START.md).
+You can also open [Plateful.code-workspace](Plateful.code-workspace) in VS Code and start the project with **Ctrl+Shift+B**. See [the VS Code guide](docs/START.md) (in Russian) for more details.
 
-### Linux / WSL без Docker
+### Linux / WSL without Docker
 
-С Node.js 22.12 или новее можно запустить тот же PostgreSQL, Supabase Auth и PostgREST обычными локальными процессами:
+With Node.js 22.12 or later, you can run PostgreSQL, Supabase Auth and PostgREST as native local processes:
 
 ```sh
 npm ci
 npm run dev:native
 ```
 
-Откройте **http://127.0.0.1:3000**. При первом запуске загрузятся официальные исполняемые файлы Auth и PostgREST в `.cache/native/`. PostgreSQL входит в зависимости проекта. Этот режим поддерживает Linux x64 и WSL.
+Open **http://127.0.0.1:3000**. On the first run, the official Auth and PostgREST binaries are downloaded to `.cache/native/`. PostgreSQL is included in the project dependencies. This mode supports Linux x64 and WSL.
 
-Локальная база хранится в `.local/postgres/`, журналы — в `.local/logs/`, настройки — в `.env`. Они исключены из Git. Для остановки всех процессов нажмите **Ctrl+C** в терминале запуска. Следующий `npm run dev:native` использует сохранённую базу. Контейнерный и обычный режимы используют отдельные базы и запускаются по очереди.
+The database is stored in `.local/postgres/`, logs in `.local/logs/`, and configuration in `.env`. These files are excluded from Git. Press **Ctrl+C** in the terminal to stop all processes. The next `npm run dev:native` reuses the saved database. Docker and native modes use separate databases and should be run one at a time.
 
-## Структура
+## Project structure
 
 ```text
 Plateful/
 ├── public/
-│   ├── index.html          # HTML страницы и логотип
-│   ├── styles/             # Базовое и адаптивное оформление
-│   └── assets/             # Фотография и иконка
+│   ├── index.html          # Page markup and logo
+│   ├── styles/             # Base styles and responsive layouts
+│   └── assets/             # Cover photograph and icon
 ├── src/
-│   ├── app.js              # Запуск, навигация, действия пользователя
-│   ├── domain/            # Подбор блюд, бюджет, проверка ИИ-рецептов
-│   ├── services/          # Запросы к Supabase и ИИ-серверу
-│   ├── ui/views.js         # Экраны и элементы интерфейса
-│   └── features/exports.js # Экспорт и отправка плана
-├── server/                # HTTP-сервер, API-шлюз и Gemini
-├── scripts/               # Сборка и режим разработки
-├── supabase/              # SQL-схема, исходные данные, демозапросы
-├── local/                 # Подготовка локальной базы
+│   ├── app.js              # Startup, navigation and user actions
+│   ├── domain/             # Meal planning, budgets and AI validation
+│   ├── services/           # Supabase and AI server requests
+│   ├── ui/views.js         # Screens and interface components
+│   └── features/exports.js # Plan exports and sharing
+├── server/                # HTTP server, API gateway and Gemini integration
+├── scripts/               # Build and development tools
+├── supabase/              # SQL schema, migrations, seed data and demo queries
+├── local/                 # Local database setup and native services
 ├── tests/
-│   ├── unit/              # Логика без запущенной базы
-│   ├── integration/       # Запись, права доступа и транзакции
-│   ├── e2e/               # Проверки приложения в браузере
-│   └── fixtures/          # Тестовый снимок каталога из seed.sql
-├── docs/                  # Настройка, демонстрация и проверки
-├── compose.yaml           # PostgreSQL, Supabase Auth и PostgREST
-└── package.json           # Зависимости и команды
+│   ├── unit/               # Logic checks without a running database
+│   ├── integration/        # Database writes, access control and transactions
+│   ├── e2e/                # Browser checks
+│   └── fixtures/           # Catalogue snapshot and sample AI response
+├── docs/                  # Setup, walkthroughs and test results
+├── compose.yaml           # PostgreSQL, Supabase Auth and PostgREST containers
+└── package.json           # Dependencies and commands
 ```
 
-`dist/` создаётся при сборке, `node_modules/` — при установке зависимостей. Исходники редактируются в `src/` и `public/`.
+Build output is generated in `dist/`; installed dependencies are stored in `node_modules/`. Edit the application source in `src/` and `public/`.
 
-## Команды
+## Commands
 
-| Команда | Назначение |
+| Command | Purpose |
 | --- | --- |
-| `npm run dev` | Локальная база и приложение с пересборкой при изменениях |
-| `npm run dev:native` | PostgreSQL, Supabase и приложение без Docker в Linux / WSL |
-| `npm run local` | Локальная база и обычный запуск собранного приложения |
-| `npm run build` | Чистая сборка в `dist/`; подключение к базе не требуется |
-| `npm start` | Сборка и сервер с уже настроенной локальной или облачной базой |
-| `npm stop` | Остановка контейнеров с сохранением данных |
-| `npm test` | Проверки планировщика, поиска, упаковок и экспорта без Docker |
-| `npm run test:integration` | Проверки работающей локальной базы и изоляции пользователей |
-| `npm run test:browser` | Браузерные проверки с локальной базой и Chromium |
-| `npm run test:browser:ai` | Основная генерация всей недели с ИИ, все выбранные настройки, покупки и сохранение с тестовым ответом модели |
+| `npm run dev` | Start the local Docker database and rebuild the app when files change |
+| `npm run dev:native` | Run PostgreSQL, Supabase services and the app without Docker on Linux / WSL |
+| `npm run dev:hosted` | Rebuild the app when files change, using configured hosted Supabase |
+| `npm run local` | Start the local Docker database, build the app and run the server |
+| `npm run build` | Create a clean build in `dist/`; no database connection is required |
+| `npm start` | Build and serve the app with an already configured local or hosted database |
+| `npm stop` | Stop the Docker containers while keeping their data |
+| `npm test` | Check planning, search, pack pricing, exports, AI validation and budget fitting without Docker |
+| `npm run test:integration` | Check the running local database, transactions and user isolation |
+| `npm run test:browser` | Run browser checks with the local database and Chromium |
+| `npm run test:browser:ai` | Check full-week AI planning, preferences, shopping and saving with a controlled model response |
 
-Для интеграционных и браузерных проверок сначала запустите `npm run local` или `npm run dev:native` в отдельном терминале. Расположение браузера задаётся переменной `CHROMIUM`.
+For integration and browser checks, first start `npm run local` or `npm run dev:native` in a separate terminal. Use the `CHROMIUM` environment variable to set the browser executable path.
 
-## Облачный Supabase
+## Hosted Supabase
 
-Docker не нужен, если подключаете свой Supabase. Выполните SQL-файлы, включите анонимный вход и заполните `.env.hosted` по образцу [.env.hosted.example](.env.hosted.example). Пошаговая настройка находится в [docs/SETUP.md](docs/SETUP.md#connect-a-hosted-supabase-project).
+Docker is not required when using your own Supabase project. Run the SQL setup files, enable anonymous sign-in, and fill in `.env.hosted` using [.env.hosted.example](.env.hosted.example). Follow [the hosted Supabase setup guide](docs/SETUP.md#connect-a-hosted-supabase-project) for the full steps.
 
-После настройки используйте `npm start` или `npm run dev:hosted`. Локальная конфигурация `.env` генерируется автоматически; файлы с настройками исключены из Git.
+After setup, use `npm start` or `npm run dev:hosted`. In local mode, `.env` is generated automatically. Environment files are excluded from Git; the example templates are included.
 
-Дополнительно: [демонстрация возможностей](docs/DEMO.md), [проверки](docs/TESTING.md).
+Further reading: [presentation walkthrough](docs/DEMO.md) and [test results](docs/TESTING.md).

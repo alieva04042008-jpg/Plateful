@@ -4,7 +4,7 @@ Plateful plans up to seven dinners for one person, prices whole packs and builds
 
 The app runs on Node with Supabase Auth, PostgREST and PostgreSQL. The local option starts these services with Docker. The hosted option connects to a Supabase project. Both use the same schema and browser code.
 
-On Linux x64 / WSL, `npm run dev:native` runs the same local services without Docker. See [the native startup guide](../README.md#linux--wsl-без-docker). It keeps its PostgreSQL database in `.local/postgres/`, separate from the Docker volume.
+On Linux x64 / WSL, `npm run dev:native` runs the same local services without Docker. See [the native startup guide](../README.md#linux--wsl-without-docker). It keeps its PostgreSQL database in `.local/postgres/`, separate from the Docker volume.
 
 [Presentation walkthrough](DEMO.md) · [Test results](TESTING.md) · [Schema](../supabase/schema.sql) · [Seed data](../supabase/seed.sql)
 
