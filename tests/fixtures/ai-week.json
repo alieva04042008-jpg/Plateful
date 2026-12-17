@@ -1,0 +1,291 @@
+{
+  "dinners": [
+    {
+      "day": 0,
+      "name": "Salmon and Rice Bowl",
+      "minutes": 30,
+      "instructions": [
+        "Boil water in a pot, add rice and salt, and cook until tender.",
+        "In a pan, cook the salmon until flaky and fully done.",
+        "Sauté carrots and spinach in the pan.",
+        "Serve the salmon and vegetables over the cooked rice."
+      ],
+      "ingredients": [
+        {
+          "id": "rice",
+          "quantity": 100
+        },
+        {
+          "id": "salmon",
+          "quantity": 250
+        },
+        {
+          "id": "carrots",
+          "quantity": 150
+        },
+        {
+          "id": "spinach",
+          "quantity": 100
+        },
+        {
+          "id": "oil",
+          "quantity": 15
+        },
+        {
+          "id": "salt",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "day": 1,
+      "name": "Tuna Pasta Bake",
+      "minutes": 35,
+      "instructions": [
+        "Boil water and cook the pasta until al dente, then drain.",
+        "In a skillet, mix chopped tomatoes, tuna, onion, and salt, simmering for ten minutes.",
+        "Combine the pasta with the tomato and tuna sauce.",
+        "Top with crumbled cheese and bake briefly until melted."
+      ],
+      "ingredients": [
+        {
+          "id": "pasta",
+          "quantity": 120
+        },
+        {
+          "id": "tuna",
+          "quantity": 120
+        },
+        {
+          "id": "tomato",
+          "quantity": 200
+        },
+        {
+          "id": "onion",
+          "quantity": 80
+        },
+        {
+          "id": "cheese",
+          "quantity": 100
+        },
+        {
+          "id": "oil",
+          "quantity": 10
+        },
+        {
+          "id": "salt",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "name": "Tofu Vegetable Curry",
+      "minutes": 40,
+      "instructions": [
+        "Dice the tofu, onion, potatoes, and carrots.",
+        "Sauté onion, potatoes, and carrots in oil with curry powder and salt.",
+        "Add coconut milk and cubed tofu, simmering until potatoes are soft.",
+        "Stir in frozen peas and cook for another five minutes."
+      ],
+      "ingredients": [
+        {
+          "id": "tofu",
+          "quantity": 250
+        },
+        {
+          "id": "potato",
+          "quantity": 250
+        },
+        {
+          "id": "carrots",
+          "quantity": 150
+        },
+        {
+          "id": "onion",
+          "quantity": 100
+        },
+        {
+          "id": "coconut",
+          "quantity": 250
+        },
+        {
+          "id": "curry",
+          "quantity": 15
+        },
+        {
+          "id": "peas",
+          "quantity": 100
+        },
+        {
+          "id": "oil",
+          "quantity": 20
+        },
+        {
+          "id": "salt",
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "name": "Chickpea Lentil Stew",
+      "minutes": 30,
+      "instructions": [
+        "Chop onion and carrots and sauté in oil with salt.",
+        "Add cooked chickpeas, cooked lentils, and chopped tomatoes.",
+        "Simmer the mixture until thickened and heated through.",
+        "Stir in fresh spinach until wilted."
+      ],
+      "ingredients": [
+        {
+          "id": "chickpeas",
+          "quantity": 200
+        },
+        {
+          "id": "lentils",
+          "quantity": 200
+        },
+        {
+          "id": "tomato",
+          "quantity": 200
+        },
+        {
+          "id": "onion",
+          "quantity": 100
+        },
+        {
+          "id": "carrots",
+          "quantity": 150
+        },
+        {
+          "id": "spinach",
+          "quantity": 100
+        },
+        {
+          "id": "oil",
+          "quantity": 15
+        },
+        {
+          "id": "salt",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "name": "Nutty Egg Fried Rice",
+      "minutes": 25,
+      "instructions": [
+        "Cook the rice in boiling water with salt until done.",
+        "Scramble eggs in a hot oiled pan.",
+        "Add cooked rice, frozen peas, and chopped almonds to the pan, frying together.",
+        "Serve hot with a drizzle of oil if desired."
+      ],
+      "ingredients": [
+        {
+          "id": "rice",
+          "quantity": 120
+        },
+        {
+          "id": "eggs",
+          "quantity": 3
+        },
+        {
+          "id": "peas",
+          "quantity": 150
+        },
+        {
+          "id": "nuts",
+          "quantity": 50
+        },
+        {
+          "id": "oil",
+          "quantity": 20
+        },
+        {
+          "id": "salt",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "name": "Peanut Butter Potato Bowl",
+      "minutes": 35,
+      "instructions": [
+        "Boil potatoes and carrots until soft, then chop into bite-sized pieces.",
+        "In a bowl, mix peanut butter with a little warm water to form a sauce.",
+        "Toss the potatoes and carrots with the peanut sauce and spinach.",
+        "Season with salt and serve warm."
+      ],
+      "ingredients": [
+        {
+          "id": "potato",
+          "quantity": 300
+        },
+        {
+          "id": "carrots",
+          "quantity": 150
+        },
+        {
+          "id": "peanut",
+          "quantity": 60
+        },
+        {
+          "id": "spinach",
+          "quantity": 100
+        },
+        {
+          "id": "salt",
+          "quantity": 3
+        },
+        {
+          "id": "oil",
+          "quantity": 10
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "name": "Cheesy Tomato Lentil Pasta",
+      "minutes": 30,
+      "instructions": [
+        "Boil pasta until ready, then drain.",
+        "In a saucepan, heat chopped tomatoes, cooked lentils, and diced onion.",
+        "Mix the pasta into the lentil tomato sauce.",
+        "Top with crumbled cheese and serve."
+      ],
+      "ingredients": [
+        {
+          "id": "pasta",
+          "quantity": 120
+        },
+        {
+          "id": "lentils",
+          "quantity": 200
+        },
+        {
+          "id": "tomato",
+          "quantity": 200
+        },
+        {
+          "id": "onion",
+          "quantity": 100
+        },
+        {
+          "id": "cheese",
+          "quantity": 100
+        },
+        {
+          "id": "oil",
+          "quantity": 15
+        },
+        {
+          "id": "salt",
+          "quantity": 3
+        }
+      ]
+    }
+  ]
+}

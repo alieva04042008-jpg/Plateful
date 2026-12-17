@@ -1,0 +1,11 @@
+.env*
+!.env*.example
+dist/
+node_modules/
+.cache/
+.local/
+.tools/
+test-results/
+.DS_Store
+Thumbs.db
+*.log
