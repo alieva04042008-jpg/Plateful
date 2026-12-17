@@ -50,6 +50,7 @@ The database is stored in `.local/postgres/`, logs in `.local/logs/`, and config
 Plateful/
 ├── public/
 │   ├── index.html          # Page markup and logo
+│   ├── bootstrap.js        # Startup and missing-bundle recovery
 │   ├── styles/             # Base styles and responsive layouts
 │   └── assets/             # Cover photograph and icon
 ├── src/
@@ -58,6 +59,7 @@ Plateful/
 │   ├── services/           # Supabase and AI server requests
 │   ├── ui/views.js         # Screens and interface components
 │   └── features/exports.js # Plan exports and sharing
+├── api/                   # Vercel server function entry point
 ├── server/                # HTTP server, API gateway and Gemini integration
 ├── scripts/               # Build and development tools
 ├── supabase/              # SQL schema, migrations, seed data and demo queries
@@ -69,6 +71,7 @@ Plateful/
 │   └── fixtures/           # Catalogue snapshot and sample AI response
 ├── docs/                  # Setup, walkthroughs and test results
 ├── compose.yaml           # PostgreSQL, Supabase Auth and PostgREST containers
+├── vercel.json            # Vercel build output, routes and function settings
 └── package.json           # Dependencies and commands
 ```
 
@@ -89,6 +92,7 @@ Build output is generated in `dist/`; installed dependencies are stored in `node
 | `npm run test:integration` | Check the running local database, transactions and user isolation |
 | `npm run test:browser` | Run browser checks with the local database and Chromium |
 | `npm run test:browser:ai` | Check full-week AI planning, preferences, shopping and saving with a controlled model response |
+| `npm run test:browser:deployment` | Check missing app files, deployment settings and recovery from startup errors |
 
 For integration and browser checks, first start `npm run local` or `npm run dev:native` in a separate terminal. Use the `CHROMIUM` environment variable to set the browser executable path.
 
@@ -97,5 +101,9 @@ For integration and browser checks, first start `npm run local` or `npm run dev:
 Docker is not required when using your own Supabase project. Run the SQL setup files, enable anonymous sign-in, and fill in `.env.hosted` using [.env.hosted.example](.env.hosted.example). Follow [the hosted Supabase setup guide](docs/SETUP.md#connect-a-hosted-supabase-project) for the full steps.
 
 After setup, use `npm start` or `npm run dev:hosted`. In local mode, `.env` is generated automatically. Environment files are excluded from Git; the example templates are included.
+
+## Deploy on Vercel
+
+Deploy the repository root with the included `vercel.json`. It builds the app with `npm run build`, serves `dist/`, and routes configuration and AI requests to a Node.js function. In Vercel, set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `GEMINI_API_KEY`, then redeploy. You need a hosted Supabase project with the SQL setup and anonymous sign-ins enabled; your local database and `.env` files are not uploaded. Follow [the Vercel deployment guide](docs/VERCEL.md) for all steps and troubleshooting.
 
 Further reading: [presentation walkthrough](docs/DEMO.md) and [test results](docs/TESTING.md).

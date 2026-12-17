@@ -2,7 +2,7 @@
 
 ## Current commands
 
-`npm test` runs fifteen planner, export, AI and budget-fitting test groups using `tests/fixtures/catalogue.json` and a captured AI menu in `tests/fixtures/ai-week.json`. It needs no Docker, Gemini key or running server. The catalogue fixture is a snapshot of the supplied `supabase/seed.sql`; keep it in sync when changing the catalogue.
+`npm test` runs nineteen planner, export, AI, budget-fitting and deployment test groups using `tests/fixtures/catalogue.json` and a captured AI menu in `tests/fixtures/ai-week.json`. It needs no Docker, Gemini key or running server. The catalogue fixture is a snapshot of the supplied `supabase/seed.sql`; keep it in sync when changing the catalogue.
 
 For live database checks, run `npm run test:integration`. For browser checks, run `npm run test:browser`. Both require the local stack described below.
 
@@ -45,6 +45,14 @@ Every integer budget from €35 through €100 now has a strict minimum of budge
 A real Gemini browser check generated seven dinners for **€80.82** with a €83 selection, then saved and reloaded the same shopping total. A separate real check with the final allocation search generated seven dinners for **€98.49** at €100; reload and shopping totals agreed, and its temporary plan was deleted. Both sessions used unrestricted food choices with olive oil and salt at home. Existing user plans were not changed.
 
 The controlled AI browser suite checks the €35/€83/€100 target labels, rejects a failed generation, then saves and reloads a vegan five-dinner menu within €32–35 at €35. Small-screen setup and generation summaries remain checked.
+
+## Vercel deployment checks — 2026-12-17
+
+The original production deployment served the HTML shell, while `/app.js`, `/config.json` and `/api/ai/status` returned 404. The repository now explicitly builds to `dist/` and routes configuration and AI requests through a shared Vercel function. Build output contains the application bundle and startup fallback. The selected `vercel.json` values were checked against Vercel's official configuration schema.
+
+Unit checks passed for public hosted configuration, rejection of secret/service-role keys, missing environment settings, routing, HTTP methods, Vercel's parsed JSON bodies and body-size/error handling. Browser checks passed for missing JavaScript with reload recovery, missing hosted settings with retry recovery, and a missing configuration API without a permanent spinner. The full AI week browser suite passed after these changes. Cloud database provisioning and environment values must be verified in the target Vercel/Supabase accounts; local checks do not establish that production is configured.
+
+Run the failure/recovery browser checks with `npm run test:browser:deployment` against the local stack. They simulate missing production files/settings without changing saved user plans.
 
 ## Historical results from the supplied application
 

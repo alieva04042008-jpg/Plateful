@@ -5,6 +5,7 @@ import { createHmac } from "node:crypto"
 import { fileURLToPath } from "node:url"
 import { resolve } from "node:path"
 import { aiStatus, handleAI } from "./ai.mjs"
+import { hostedConfig } from "./config.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const hosted = existsSync(resolve(root, ".env.hosted"))
@@ -14,10 +15,7 @@ if (!existsSync(envFile))
 const settings = parseEnv(readFileSync(envFile, "utf8"))
 function config() {
   if (hosted) {
-    const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = settings
-    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !/^sb_publishable_[\w-]+$/.test(key))
-      throw Error("Set a hosted project URL and publishable key in .env.hosted.")
-    return { url, key }
+    return hostedConfig(settings)
   }
   if (!settings.JWT_SECRET) throw Error("JWT_SECRET is missing. Check the local .env file.")
   // Only a limited anon JWT is public. Auth issues per-user authenticated JWTs.

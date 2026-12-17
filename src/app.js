@@ -340,7 +340,7 @@ async function init() {
     else start()
   } catch (err) {
     app.innerHTML =
-      '<section class="card saved"><h2>Couldn’t load your planner</h2><p>Check your connection and Supabase setup, including anonymous sign-ins. Your saved data hasn’t been overwritten.</p><button class="primary" data-act="init">Try again</button></section>'
+      `<section class="card saved"><h2>Couldn’t load your planner</h2><p>${ui.esc(err.message || "Check your connection and database setup.")}</p><p>Check your Supabase setup, including anonymous sign-ins. Your saved data hasn’t been overwritten.</p><button class="primary" data-act="init">Try again</button></section>`
   }
 }
 // Observe other tabs without clobbering unsaved local edits or an open form.

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js"
+import { loadConfig } from "./config.js"
 let db, owner
 function read({ data, error }) {
   if (error) throw error
@@ -6,7 +7,7 @@ function read({ data, error }) {
 }
 export async function connect() {
   if (!db) {
-    const cfg = await (await fetch("/config.json", { signal: AbortSignal.timeout(10000) })).json()
+    const cfg = await loadConfig()
     db = createClient(cfg.url || location.origin, cfg.key, {
       auth: { detectSessionInUrl: false, storageKey: "plateful.session." + (cfg.url || "local") },
       global: {

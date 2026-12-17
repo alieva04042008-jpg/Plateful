@@ -8,6 +8,8 @@ On Linux x64 / WSL, `npm run dev:native` runs the same local services without Do
 
 [Presentation walkthrough](DEMO.md) · [Test results](TESTING.md) · [Schema](../supabase/schema.sql) · [Seed data](../supabase/seed.sql)
 
+For deployment to Vercel, use [the Vercel guide](VERCEL.md). It covers the built frontend, server function, hosted Supabase and environment variables.
+
 ## Run locally
 
 Use Node.js 22.12 or later, npm and a running Docker installation with Compose v2 supporting `up --wait`. Use a current browser. There is no Supabase account or paid service requirement for the local demo.

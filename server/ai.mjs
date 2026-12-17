@@ -41,6 +41,15 @@ export async function gemini(plan, fetcher = fetch, { feedback = null, signal } 
 }
 
 async function body(req) {
+  let parsed
+  try { parsed = req.body }
+  catch { throw Object.assign(Error("Invalid request."), { status: 400 }) }
+  if (parsed !== undefined) {
+    const text = typeof parsed === "string" ? parsed : Buffer.isBuffer(parsed) ? parsed.toString("utf8") : JSON.stringify(parsed)
+    if (Buffer.byteLength(text) > 20000) throw Object.assign(Error("The request is too large."), { status: 413 })
+    try { return JSON.parse(text) }
+    catch { throw Object.assign(Error("Invalid request."), { status: 400 }) }
+  }
   let text = ""
   for await (const chunk of req) {
     text += chunk

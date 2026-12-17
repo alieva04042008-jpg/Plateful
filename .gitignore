@@ -5,6 +5,7 @@ node_modules/
 .cache/
 .local/
 .tools/
+.vercel/
 test-results/
 .DS_Store
 Thumbs.db

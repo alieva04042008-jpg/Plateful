@@ -17,7 +17,8 @@
     "test": "node --test tests/unit/*.test.mjs",
     "test:integration": "node --test tests/integration/*.test.mjs",
     "test:browser": "node tests/e2e/browser.mjs",
-    "test:browser:ai": "node tests/e2e/ai.mjs"
+    "test:browser:ai": "node tests/e2e/ai.mjs",
+    "test:browser:deployment": "node tests/e2e/deployment.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",

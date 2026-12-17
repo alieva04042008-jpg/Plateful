@@ -74,9 +74,13 @@ test("an empty dinner week needs no model or new recipes", () => {
   assert.deepEqual(validateAI({ dinners: [] }, plan), { dinners: [], total: 0 })
 })
 
-async function endpoint({ generate, authorized = true }) {
+async function endpoint({ generate, authorized = true, platformBody }) {
   const calls = []
-  const request = Readable.from([JSON.stringify(preferences({ budget: 3500 }))])
+  const request = Readable.from(platformBody === undefined ? [JSON.stringify(preferences({ budget: 3500 }))] : [])
+  if (platformBody !== undefined) Object.defineProperty(request, "body", { get() {
+    if (typeof platformBody === "function") return platformBody()
+    return platformBody
+  } })
   request.method = "POST"
   request.headers = { authorization: "Bearer user-session", host: "localhost:3000", origin: "http://localhost:3000" }
   const response = { writeHead(status) { this.status = status }, end(text) { this.data = JSON.parse(text) } }
@@ -107,6 +111,24 @@ test("AI endpoint verifies the session, validates model output, and only then sa
   const unauthorized = await endpoint({ authorized: false, generate: () => { throw Error("Must not call AI") } })
   assert.equal(unauthorized.response.status, 401)
   assert.equal(unauthorized.calls.length, 1)
+})
+
+test("Vercel's parsed JSON bodies work, while oversized and malformed bodies are rejected", async () => {
+  const input = preferences({ budget: 3500 })
+  const generate = async () => ({ dinners: [dinner(0), dinner(1)] })
+  for (const platformBody of [input, JSON.stringify(input), Buffer.from(JSON.stringify(input))]) {
+    const { response } = await endpoint({ generate, platformBody })
+    assert.equal(response.status, 200)
+    assert.equal(response.data.total, 3300)
+  }
+  for (const platformBody of ["{", () => { throw Error("Malformed JSON") }]) {
+    const { response, calls } = await endpoint({ generate, platformBody })
+    assert.equal(response.status, 400)
+    assert.equal(calls.length, 1, "Invalid bodies must not reach the catalogue or recipe writes")
+  }
+  const oversized = await endpoint({ generate, platformBody: { ...input, notes: "x".repeat(21000) } })
+  assert.equal(oversized.response.status, 413)
+  assert.equal(oversized.calls.length, 1)
 })
 
 test("every selectable budget uses a strict budget-minus-€3 target, including the reported €83 case", () => {

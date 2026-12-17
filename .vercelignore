@@ -1,0 +1,10 @@
+.env*
+!.env*.example
+.git/
+.cache/
+.local/
+.tools/
+node_modules/
+dist/
+test-results/
+*.log
