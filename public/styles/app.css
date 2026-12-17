@@ -138,25 +138,16 @@ input:not([type="checkbox"], [type="range"], #amount) {
   width: 20px;
   height: 20px;
 }
-#ai-forget[hidden] {
+#ai-status:empty {
   display: none;
 }
-#ai-status:empty,
-#ai-key-note:empty {
-  display: none;
-}
-.plan-preferences,
-.connection-settings {
+.plan-preferences {
   margin: 16px 0;
   font-size: 14px;
 }
-.plan-preferences > summary,
-.connection-settings > summary {
+.plan-preferences > summary {
   color: var(--muted);
   cursor: pointer;
-}
-.connection-settings > div {
-  margin-top: 16px;
 }
 #ai-notes,
 #plan-notes {

@@ -2,11 +2,13 @@
 
 The main generation action asks Gemini to invent every cooking-night recipe together, using the chosen dates, budget, diet, allergies, pantry, schedule, extra groceries and saved food wishes. Quick dinners take at most 20 minutes. Eating-out and unplanned nights receive no recipe.
 
-## Connect Gemini
+## Owner-only connection
 
-Get an API key from [Google AI Studio](https://aistudio.google.com/api-keys). Open **Connection settings** when the planner asks for an access key, paste your Gemini API key into the password field and select **Create plan**. Saved keys keep these settings collapsed on later visits. **Remember on this device** is checked by default. It saves the key in this browser for later visits, separately from the meal plan. **Forget key** removes the saved key without deleting your dinners or shopping progress. Untick Remember for a key used only while the page is open. The key is sent only to this site's AI endpoint, then to Gemini; it is excluded from meal plans, exports and API responses.
+Create a key in [Google AI Studio](https://aistudio.google.com/api-keys). Set it as `GEMINI_API_KEY` in the Vercel project's **Production** environment and create a new production deployment. Locally, copy [.env.ai.example](../.env.ai.example) to `.env.ai` and fill it in. The default model is `gemini-3.5-flash-lite`; `GEMINI_MODEL` can override it.
 
-Optionally configure a server key to skip the form: set `GEMINI_API_KEY` in Vercel and redeploy. Locally, copy [.env.ai.example](../.env.ai.example) to `.env.ai` and fill it in. The default model is `gemini-3.5-flash-lite`; `GEMINI_MODEL` can override it. No provider key is bundled or committed.
+This setup belongs to the site owner, never to visitors. The public planner has no access-key field, connection settings, remember checkbox or key-removal button. The browser sends only meal preferences. Old browser-saved keys are removed on startup, and visitor-supplied key headers are ignored by the server. No provider key is bundled, committed, saved with a plan or returned in API responses.
+
+The server retries a temporary provider 5xx response once within the existing request timeout. Credential errors and provider quota responses are not retried. Private server logs record failure codes without keys or user prompts.
 
 Provider free-tier quotas still apply. The app reports quota/configuration errors and does not switch to a paid provider or silently replace AI output with catalogue meals. Use **Browse recipes instead** to choose catalogue planning explicitly.
 

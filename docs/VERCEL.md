@@ -1,18 +1,16 @@
-# Deploy on Vercel
+# Owner setup on Vercel
 
-1. Import the Plateful GitHub repository in Vercel and deploy the repository root.
-2. Use **Other** as the framework preset if asked. The included `vercel.json` sets `npm ci`, `npm run build`, and the `dist` output directory.
-3. Open the deployed site. The budget form and browser saving work immediately, without a database or environment variables.
-4. For AI, paste a Gemini API key into the planner once and leave **Remember on this device** checked. The same browser remembers it for future visits. No Vercel settings change is needed for this option.
+1. Import the Plateful GitHub repository and deploy the repository root. `vercel.json` supplies `npm ci`, `npm run build`, and the `dist` output directory.
+2. In your project's **Settings → Environment Variables**, set **GEMINI_API_KEY** to the owner's Gemini key for **Production**. Keep the key out of source code and frontend variables.
+3. Create a new production deployment after setting the key. `GEMINI_MODEL` is optional and defaults to `gemini-3.5-flash-lite`.
+4. Open the public site in a new browser session and create a plan without entering any credentials. Verify the complete week, grocery total and saved plan after reload.
 
-If you prefer shared AI access, optionally add `GEMINI_API_KEY` under **Settings → Environment Variables** and redeploy. `GEMINI_MODEL` is optional and defaults to `gemini-3.5-flash-lite`.
+Customers only choose their food preferences and budget. There are no connection settings or access-key fields anywhere in the public planner. The server uses its own private environment variable and ignores keys supplied by browser requests.
 
-Remembered keys are stored in the current browser, separately from the meal plan. **Forget key** removes the remembered key. Unticking Remember keeps it only in page memory. The server forwards it to Gemini and returns validated recipes; it does not return the key in API responses. An environment key is held by the server function.
+`/api/ai/status` reports whether an owner key is configured; `configured: false` means production setup is incomplete. It does not expose the key. Real generation must also be tested because the presence of a variable does not verify provider availability.
 
-The deployed app serves its compiled frontend from `dist/`. `/api/ai/status` reports whether a server key is configured; `configured: false` is normal when visitors provide their own keys. `/api/ai/generate` accepts the selected preferences and returns all validated dinners and their combined grocery cost. The function duration is configured at 180 seconds.
+Plans and recipes are stored in the visitor's browser. No registration or separate database is required. `/api/ai/generate` creates all selected dinners and checks their actual whole-pack cost before returning the menu.
 
-Plans and recipes are saved in the current browser. No registration, SQL migration or separate database is required. Existing database environment variables are unused.
+If the provider fails, customers see a short service message rather than setup instructions. Vercel runtime logs contain private diagnostic codes, including `SERVICE_NOT_CONFIGURED`, `SERVICE_CREDENTIAL_REJECTED`, `SERVICE_MODEL_UNAVAILABLE` and `PROVIDER_FAILURE`.
 
-If an older deployment remains visible, check that Vercel built the latest commit on `main`, that the Root Directory is the repository root, and that the output directory is `dist`. Redeploy if necessary. A missing JavaScript bundle now shows a reload message rather than an endless loading screen.
-
-For local development, follow [the README](../README.md). For AI details, see [AI setup](AI.md).
+See [Vercel's environment-variable guide](https://vercel.com/docs/environment-variables/managing-environment-variables), [the README](../README.md) and [AI setup](AI.md).

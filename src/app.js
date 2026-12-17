@@ -55,21 +55,6 @@ modal.addEventListener("close", () => {
   aiState?.controller?.abort()
   aiState = null
 })
-modal.addEventListener("input", event => {
-  if (event.target.id === "ai-key" && aiState?.needsKey && !aiState.controller)
-    $("ai-submit").disabled = !event.target.value.trim()
-})
-modal.addEventListener("click", event => {
-  if (!event.target.closest("#ai-forget") || aiState?.controller) return
-  const removed = ai.forgetKey()
-  $("ai-key").value = ""
-  $("ai-remember").checked = true
-  $("ai-forget").hidden = removed
-  $("ai-submit").disabled = !!aiState?.needsKey
-  if (removed) $("ai-status").textContent = aiState?.needsKey ? "Add an access key to create your next plan." : ""
-  $("ai-key-note").textContent = removed ? "Key removed." : "Couldn’t remove the saved key. Please try again."
-  $("ai-key").focus()
-})
 async function openAI(automatic = false) {
   if (saving()) return popup("Saving your changes", "<p>Please try again in a moment.</p>")
   if (screen === "setup" && $("start") && (!$("start").checkValidity() || !$("start").value)) {
@@ -80,49 +65,17 @@ async function openAI(automatic = false) {
   const source = selected ? copy(selected) : null
   if (!source) return
   source.budget = Math.max(budgetMin, source.budget)
-  const current = aiState = { source: copy(source), revision, planId, controller: null }
+  aiState = { source: copy(source), revision, planId, controller: null }
   popup("Your weekly plan", ui.aiDialog(source, automatic))
-  try {
-    if (!source.schedule.some(status => ["cook", "quick"].includes(status))) {
-      $("ai-status").textContent = "Saving your week…"
-      $("ai-submit").disabled = false
-      if (automatic) return generateAI()
-      return
-    }
-    const connection = await ai.status()
-    if (aiState !== current || !modal.open) return
-    current.needsKey = !connection.configured
-    current.keyEditable = current.needsKey || !!ai.getKey()
-    $("ai-connection").hidden = !current.keyEditable
-    $("ai-connection").open = current.needsKey && !ai.getKey()
-    $("ai-key").value = ai.getKey()
-    $("ai-remember").checked = ai.shouldRememberKey()
-    $("ai-forget").hidden = !ai.getKey()
-    $("ai-status").textContent = connection.configured || ai.getKey() ? "" : "Add your access key to get started."
-    $("ai-submit").disabled = !connection.configured && !ai.getKey()
-    if (automatic && (connection.configured || ai.getKey())) return generateAI()
-  } catch (error) {
-    if (aiState === current) $("ai-status").textContent = planningError(error)
-  }
+  $("ai-submit").disabled = false
+  if (automatic) return generateAI()
 }
 async function generateAI() {
   const current = aiState
   if (!current || current.controller) return
-  if (current.keyEditable) {
-    const saved = ai.setKey($("ai-key").value, $("ai-remember").checked)
-    $("ai-forget").hidden = !ai.getKey()
-    if (!saved) $("ai-key-note").textContent = "Couldn’t remember this key. You can still create your plan."
-  }
-  if (current.needsKey && !ai.getKey()) {
-    $("ai-connection").open = true
-    return $("ai-key").focus()
-  }
   current.controller = new AbortController()
   current.source.notes = $("ai-notes")?.value ?? current.source.notes ?? ""
   if ($("ai-notes")) $("ai-notes").disabled = true
-  $("ai-key").disabled = true
-  $("ai-remember").disabled = true
-  $("ai-forget").disabled = true
   $("ai-submit").disabled = true
   $("ai-submit").textContent = "Planning your week…"
   $("ai-error").textContent = ""
@@ -152,16 +105,13 @@ async function generateAI() {
   } catch (error) {
     if (aiState !== current || !modal.open) return
     $("ai-error").textContent = planningError(error)
-    $("ai-status").textContent = "Your existing plan has not changed."
+    $("ai-status").textContent = ""
   } finally {
     if (aiState === current && modal.open) {
       current.controller = null
       $("ai-submit").disabled = false
       $("ai-submit").textContent = "Create plan"
       if ($("ai-notes")) $("ai-notes").disabled = false
-      $("ai-key").disabled = false
-      $("ai-remember").disabled = false
-      $("ai-forget").disabled = false
     }
   }
 }

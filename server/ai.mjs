@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { parseEnv } from "node:util"
+import { setTimeout as delay } from "node:timers/promises"
 import catalogue from "../src/data/catalogue.json" with { type: "json" }
 import { prepareAI, aiSchema, aiPrompt, validateAI, ensureTargetPossible, analyzeAIResult } from "../src/domain/ai.js"
 import { fitIngredientsToTarget } from "../src/domain/budget-fit.js"
@@ -14,14 +15,15 @@ export function aiStatus() {
   const config = settings()
   return { configured: !!config.GEMINI_API_KEY?.trim(), provider: "Gemini", model: config.GEMINI_MODEL || defaultModel }
 }
-export async function gemini(plan, fetcher = fetch, { feedback = null, signal, apiKey } = {}) {
+export async function gemini(plan, fetcher = fetch, { feedback = null, signal } = {}) {
   const config = settings()
-  const key = apiKey?.trim() || config.GEMINI_API_KEY?.trim()
+  const key = config.GEMINI_API_KEY?.trim()
   if (!key)
-    throw Object.assign(Error("Paste your Gemini API key in the planner to generate your week."), { status: 503 })
+    throw Object.assign(Error("Meal planning is temporarily unavailable. Please try again later."), { status: 503, code: "SERVICE_NOT_CONFIGURED" })
   const model = config.GEMINI_MODEL || defaultModel
-  if (!/^[a-zA-Z0-9._-]+$/.test(model)) throw Error("Invalid Gemini model configuration.")
-  const result = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  if (!/^[a-zA-Z0-9._-]+$/.test(model)) throw Object.assign(Error("Meal planning is temporarily unavailable. Please try again later."), { status: 503, code: "SERVICE_MODEL_INVALID" })
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+  const options = {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
@@ -30,11 +32,18 @@ export async function gemini(plan, fetcher = fetch, { feedback = null, signal, a
       generationConfig: { maxOutputTokens: 7000, responseMimeType: "application/json", responseJsonSchema: aiSchema(plan, { instructionsOnly: !!feedback?.fixed_dinners }) },
     }),
     signal: AbortSignal.any([AbortSignal.timeout(45000), ...(signal ? [signal] : [])]),
-  })
-  if (result.status === 429) throw Object.assign(Error("The free AI limit has been reached. Try later or use the catalogue planner."), { status: 429 })
-  if ([401, 403].includes(result.status)) throw Object.assign(Error("The Gemini API key is invalid or this model is not enabled for the project."), { status: 503 })
-  if (result.status === 404) throw Object.assign(Error("The selected Gemini model is unavailable for this API key. Update GEMINI_MODEL in the server's .env.ai file."), { status: 503 })
-  if (!result.ok) throw Object.assign(Error("Gemini could not generate a menu. Check the model settings and try again."), { status: 502 })
+  }
+  let result
+  for (let attempt = 0; attempt < 2; attempt++) {
+    result = await fetcher(url, options)
+    if (result.status < 500 || attempt === 1) break
+    if (result.body) await result.body.cancel().catch(() => {})
+    await delay(500, undefined, { signal: options.signal })
+  }
+  if (result.status === 429) throw Object.assign(Error("Meal planning is busy right now. Please try again later."), { status: 429, code: "SERVICE_LIMIT" })
+  if ([401, 403].includes(result.status)) throw Object.assign(Error("Meal planning is temporarily unavailable. Please try again later."), { status: 503, code: "SERVICE_CREDENTIAL_REJECTED", providerStatus: result.status })
+  if (result.status === 404) throw Object.assign(Error("Meal planning is temporarily unavailable. Please try again later."), { status: 503, code: "SERVICE_MODEL_UNAVAILABLE" })
+  if (!result.ok) throw Object.assign(Error("Meal planning is temporarily unavailable. Please try again later."), { status: 502, code: "PROVIDER_FAILURE", providerStatus: result.status })
   const data = await result.json()
   const candidate = data.candidates?.[0]
   if (candidate?.finishReason !== "STOP") throw Error("AI did not complete the recipes. Try again.")
@@ -110,9 +119,6 @@ export async function handleAI(req, res, { generate, ingredients = catalogue.ing
     if (req.method !== "POST") return reply(405, { error: "Use POST." })
     if (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)
       return reply(403, { error: "This request must come from Plateful." })
-    const apiKey = req.headers["x-gemini-api-key"]?.trim()
-    if (apiKey && !/^[a-zA-Z0-9_-]{20,200}$/.test(apiKey))
-      return reply(400, { error: "Paste a valid Gemini API key." })
     owner = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "local").split(",")[0].trim()
     const now = Date.now()
     for (const [id, entry] of limits) if (!entry.busy && entry.until < now) limits.delete(id)
@@ -122,7 +128,7 @@ export async function handleAI(req, res, { generate, ingredients = catalogue.ing
     limits.set(owner, limit)
     locked = true
     const plan = prepareAI(await body(req), ingredients)
-    const checked = await fitAIWeek(plan, generate || ((plan, feedback, signal) => gemini(plan, fetcher, { feedback, signal, apiKey })), {
+    const checked = await fitAIWeek(plan, generate || ((plan, feedback, signal) => gemini(plan, fetcher, { feedback, signal })), {
       signal: controller.signal,
       beforeAttempt() {
         if (limit.count >= 5) throw Object.assign(Error("The AI generation limit has been reached. Please try again later."), { status: 429 })
@@ -132,7 +138,8 @@ export async function handleAI(req, res, { generate, ingredients = catalogue.ing
     controller.signal.throwIfAborted()
     reply(200, checked)
   } catch (error) {
-    reply(error.status || 422, { error: ["TimeoutError", "AbortError"].includes(error.name) ? "AI took too long. Try again." : error.message || "AI generation failed." })
+    if (error.status >= 500) console.error(JSON.stringify({ event: "meal_planning_failed", code: error.code || "UNKNOWN", providerStatus: error.providerStatus }))
+    reply(error.status || 422, { error: ["TimeoutError", "AbortError"].includes(error.name) ? "This is taking longer than expected. Please try again." : error.message || "Couldn’t create your plan. Please try again." })
   } finally {
     res.removeListener?.("close", disconnected)
     if (locked) limits.get(owner).busy = false

@@ -182,8 +182,6 @@ export function aiDialog(p, automatic = false) {
  <dl class="ai-selections">${selected.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
  <ul class="ai-schedule">${days.map((day, index) => `<li><b>${day}</b><span>${modes[p.schedule[index]]}${p.schedule[index] === "quick" ? " · ≤20 min" : ""}</span></li>`).join("")}</ul></details>
  ${automatic ? "" : `<label for="ai-notes"><b>Anything else for your week?</b></label><textarea id="ai-notes" maxlength="500" rows="3" placeholder="Your preferences">${esc(p.notes || "")}</textarea>`}
- <details id="ai-connection" class="connection-settings" hidden><summary>Connection settings</summary>
- <div id="ai-key-field"><label for="ai-key"><b>Access key</b></label><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Enter your access key"><div class="between"><label class="tick small"><input id="ai-remember" type="checkbox" checked>Remember on this device</label><button class="link" id="ai-forget" type="button" hidden>Forget key</button></div><p class="small" id="ai-key-note"></p><a class="small" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Get an access key</a></div></details>
  <p id="ai-status" role="status">Getting ready…</p>
  <p id="ai-error" class="bad" role="alert"></p>
  <div class="actions"><button class="outline" data-act="close">Cancel</button><button class="primary" id="ai-submit" data-act="ai-generate" disabled>Create plan</button></div>`

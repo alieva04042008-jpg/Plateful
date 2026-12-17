@@ -3,7 +3,7 @@ export function planningError(error) {
   if (["AbortError", "TimeoutError"].includes(error?.name))
     return "This is taking longer than expected. Please try again."
   if (/key.*(?:invalid|not enabled)|valid Gemini|Paste your Gemini/i.test(message))
-    return "Check your access key in Connection settings and try again."
+    return "Meal planning is temporarily unavailable. Please try again later."
   if (/model|Gemini could not/i.test(message))
     return "Meal planning is temporarily unavailable. Please try again later."
   if (/limit.*reached|wait before generating/i.test(message))

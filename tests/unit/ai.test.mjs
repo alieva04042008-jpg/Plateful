@@ -164,7 +164,7 @@ test("AI replans using exact basket feedback and never accepts an under-target m
   await assert.rejects(fitAIWeek(pantry, async () => { called = true }), /cannot reach the spending target/)
   assert.equal(called, false)
 })
-test("Gemini uses the server key or page key, structured output and honest quota errors", async () => {
+test("Gemini uses only the private server key, ignores visitor keys and retries temporary failures", async () => {
   const previous = process.env.GEMINI_API_KEY
   const previousModel = process.env.GEMINI_MODEL
   process.env.GEMINI_API_KEY = "test-server-only-key"
@@ -195,7 +195,7 @@ test("Gemini uses the server key or page key, structured output and honest quota
       ingredients: products.map(product => ({ ...product, price_cents: product.id === "pasta" ? 1500 : product.id === "tomato" ? 1800 : product.price_cents })),
       fetcher: async (url, options) => {
         assert.ok(url.startsWith("https://generativelanguage.googleapis.com/"))
-        assert.equal(options.headers["x-goog-api-key"], pageKey)
+        assert.equal(options.headers["x-goog-api-key"], "test-server-only-key")
         assert.ok(!options.body.includes(pageKey))
         return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ dinners: [dinner(0), dinner(1)] }) }] } }] })
       },
@@ -203,8 +203,25 @@ test("Gemini uses the server key or page key, structured output and honest quota
     assert.equal(response.status, 200)
     assert.equal(response.data.total, 3300)
     assert.ok(!JSON.stringify(response.data).includes(pageKey))
-    await assert.rejects(gemini(plan, async () => new Response(null, { status: 429 })), /free AI limit/)
-    await assert.rejects(gemini(plan, async () => new Response(null, { status: 404 })), /selected Gemini model is unavailable/)
+    await assert.rejects(gemini(plan, async () => new Response(null, { status: 429 })), error => error.code === "SERVICE_LIMIT")
+    await assert.rejects(gemini(plan, async () => new Response(null, { status: 404 })), error => error.code === "SERVICE_MODEL_UNAVAILABLE")
+    let attempts = 0
+    const recovered = await gemini(plan, async () => {
+      if (++attempts === 1) return new Response(null, { status: 503 })
+      return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ dinners: [dinner(0), dinner(1)] }) }] } }] })
+    })
+    assert.equal(attempts, 2)
+    assert.equal(recovered.dinners.length, 2)
+    process.env.GEMINI_API_KEY = ""
+    let contacted = false
+    const missing = Readable.from([JSON.stringify(preferences({ budget: 3500 }))])
+    missing.method = "POST"
+    missing.headers = { host: "localhost:3000", "x-forwarded-for": randomUUID(), "x-gemini-api-key": pageKey }
+    const unavailable = { writeHead(status) { this.status = status }, end(text) { this.data = JSON.parse(text) } }
+    await handleAI(missing, unavailable, { ingredients: products, fetcher: () => { contacted = true; throw Error("No provider call without the owner key") } })
+    assert.equal(unavailable.status, 503)
+    assert.equal(contacted, false)
+    assert.doesNotMatch(unavailable.data.error, /key|Gemini|connection settings/i)
   } finally {
     if (previous === undefined) delete process.env.GEMINI_API_KEY
     else process.env.GEMINI_API_KEY = previous
